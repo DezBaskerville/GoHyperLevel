@@ -1,4 +1,5 @@
 import type { App, Module } from '../core/app.js';
+import { selfFetch } from '../core/self-fetch.js';
 import { HttpError, notFound, str, type Ctx } from '../core/http.js';
 import { id, now, sha256, token } from '../core/util.js';
 import { keyUserFor } from './core.js';
@@ -23,7 +24,7 @@ type Filter = { locationId?: string; agency?: boolean };
 /** Runs MCP initialize + tools/list with the key against our own /mcp (same code path as any client). */
 export async function probeMcp(app: App, key: string) {
   const post = async (body: unknown) => {
-    const r = await fetch(`${app.selfUrl}/mcp`, {
+    const r = await selfFetch(app, '/mcp', {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' },
       body: JSON.stringify(body),

@@ -3,6 +3,7 @@ import { isRelay } from '../core/app.js';
 import { HttpError, notFound, str, type Ctx, type User } from '../core/http.js';
 import { id, now, sha256, token } from '../core/util.js';
 import { APP_VERSION } from '../version.js';
+import { netCause, selfFetch } from '../core/self-fetch.js';
 
 /**
  * Agency API keys (all sub-accounts at once, read-only or read/write) and an MCP endpoint
@@ -667,7 +668,7 @@ export const mcpModule: Module = {
       const relay = async (method: string, path: string, opts: { body?: unknown; location?: string } = {}, readToken = '') => {
         const location = c.agency ? opts.location : c.locationId;
         if (!c.agency && opts.location && opts.location !== c.locationId) throw new HttpError(403, 'Dieser Schlüssel gilt nur für einen Sub-Account');
-        const r = await fetch(app.selfUrl + path, {
+        const r = await selfFetch(app, path, {
           method,
           headers: {
             authorization: `Bearer ${bearer}`,
@@ -713,7 +714,9 @@ export const mcpModule: Module = {
           return res;
         } catch (e) {
           const status = e instanceof HttpError ? ` (${e.status})` : '';
-          return { content: [{ type: 'text', text: `Fehler${status}: ${(e as Error).message}` }], isError: true };
+          const cause = netCause(e);
+          if (cause) console.error(`[mcp] ${name}: ${(e as Error).message}${cause}`);
+          return { content: [{ type: 'text', text: `Fehler${status}: ${(e as Error).message}${cause}` }], isError: true };
         } finally {
           if (readToken) readToolTokens.delete(readToken);
         }
