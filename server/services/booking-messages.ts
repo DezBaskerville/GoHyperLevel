@@ -4,8 +4,9 @@ import { sliceTimer } from '../core/perf.js';
 import { render } from '../core/template.js';
 import { contactVars, getContact } from './contacts.js';
 import { sendToContact } from './messaging.js';
-import { DEFAULT_FOLLOWUP, DEFAULT_NOSHOW, DEFAULT_SMS_REMINDER, type AfterMessage, type Reminder } from './booking-rules.js';
-import { DEFAULT_SETTINGS, apptVars, type CalendarRow } from '../modules/calendars.js';
+import { DEFAULT_FOLLOWUP, DEFAULT_NOSHOW, DEFAULT_SMS_REMINDER, DEFAULT_SMS_REMINDER_EN, type AfterMessage, type Reminder } from './booking-rules.js';
+import { apptVars, type CalendarRow } from '../modules/calendars.js';
+import { CONFIRM_BODY_DE, CONFIRM_BODY_EN, REMINDER_BODY_DE, REMINDER_BODY_EN, REMINDER_SUBJECT_DE, REMINDER_SUBJECT_EN, customerLocale, pickStock } from './customer-locale.js';
 
 /**
  * Sends what the calendars promise around an appointment: several reminders (e-mail and/or SMS), the follow-up after it
@@ -51,17 +52,42 @@ interface Template {
   sms_body: string;
 }
 
+const FOLLOWUP_EN = {
+  subject: 'Thank you for the appointment: {{calendar.name}}',
+  body: 'Hello {{contact.first_name|there}},\n\nthank you for your appointment “{{calendar.name}}” on {{appointment.start_text}}. If you have questions, just reply to this message.\n\n{{location.name}}',
+  sms_body: 'Thank you for the appointment “{{calendar.name}}” on {{appointment.start_text}}. Reply if you have questions. {{location.name}}',
+};
+const NOSHOW_EN = {
+  subject: 'Sorry we missed you',
+  body: 'Hello {{contact.first_name|there}},\n\nwe missed you at your appointment “{{calendar.name}}” on {{appointment.start_text}}. You can book a new time here: {{appointment.booking_url}}\n\n{{location.name}}',
+  sms_body: 'We missed you at the appointment on {{appointment.start_text}}. Book a new time: {{appointment.booking_url}} – {{location.name}}',
+};
+
 async function deliver(app: App, a: any, cal: CalendarRow, t: Template, defaults: { subject: string; body: string; sms_body: string }, o: { source: string; ignoreDnd: boolean }) {
   const contact = getContact(app, a.location_id, a.contact_id);
   if (!contact) return;
+  const locale = customerLocale(app.location(a.location_id)?.settings);
+  const stock: Record<string, string> = {
+    [REMINDER_SUBJECT_DE]: REMINDER_SUBJECT_EN,
+    [REMINDER_BODY_DE]: REMINDER_BODY_EN,
+    [DEFAULT_SMS_REMINDER]: DEFAULT_SMS_REMINDER_EN,
+    [DEFAULT_FOLLOWUP.subject]: FOLLOWUP_EN.subject,
+    [DEFAULT_FOLLOWUP.body]: FOLLOWUP_EN.body,
+    [DEFAULT_FOLLOWUP.sms_body]: FOLLOWUP_EN.sms_body,
+    [DEFAULT_NOSHOW.subject]: NOSHOW_EN.subject,
+    [DEFAULT_NOSHOW.body]: NOSHOW_EN.body,
+    [DEFAULT_NOSHOW.sms_body]: NOSHOW_EN.sms_body,
+    [CONFIRM_BODY_DE]: CONFIRM_BODY_EN,
+  };
+  const text = (stored: string | undefined, fallback: string) => pickStock(stored || fallback, fallback, stock[fallback] ?? stock[stored || ''] ?? fallback, locale);
   const vars: any = { contact: contactVars(contact), ...apptVars(app, a, cal) };
   vars.appointment.booking_url = `${app.baseUrl()}/book/${cal.slug}`;
   if (t.email && contact.email) {
-    await sendToContact(app, a.location_id, { contactId: contact.id, channel: 'email', subject: render(t.subject || defaults.subject, vars), body: render(t.body || defaults.body, vars), source: o.source, ignoreDnd: o.ignoreDnd });
+    await sendToContact(app, a.location_id, { contactId: contact.id, channel: 'email', subject: render(text(t.subject, defaults.subject), vars), body: render(text(t.body, defaults.body), vars), source: o.source, ignoreDnd: o.ignoreDnd });
   }
   // SMS only when a provider is set up and the contact has a number; it follows "Nicht stören" (E-Mail-Bestätigungen sind Pflichtmails, SMS nicht).
   if (t.sms && contact.phone && smsReady(app, a.location_id)) {
-    await sendToContact(app, a.location_id, { contactId: contact.id, channel: 'sms', body: render(t.sms_body || defaults.sms_body, vars).slice(0, 480), source: o.source, ignoreDnd: false });
+    await sendToContact(app, a.location_id, { contactId: contact.id, channel: 'sms', body: render(text(t.sms_body, defaults.sms_body), vars).slice(0, 480), source: o.source, ignoreDnd: false });
   }
 }
 
@@ -95,7 +121,8 @@ export async function sendReminders(app: App, at = new Date()): Promise<number> 
     for (const x of due) mark(app, a, x.id);
     const rem = fresh[0];
     if (!rem) continue;
-    await deliver(app, a, cal, rem, { subject: cal.settings.reminder_subject || DEFAULT_SETTINGS.reminder_subject, body: cal.settings.reminder_body || DEFAULT_SETTINGS.reminder_body, sms_body: cal.settings.reminder_sms_body || DEFAULT_SMS_REMINDER }, { source: 'Terminerinnerung', ignoreDnd: true });
+    const locale = customerLocale(app.location(a.location_id)?.settings);
+    await deliver(app, a, cal, rem, { subject: pickStock(cal.settings.reminder_subject, REMINDER_SUBJECT_DE, REMINDER_SUBJECT_EN, locale), body: pickStock(cal.settings.reminder_body, REMINDER_BODY_DE, REMINDER_BODY_EN, locale), sms_body: pickStock(cal.settings.reminder_sms_body, DEFAULT_SMS_REMINDER, DEFAULT_SMS_REMINDER_EN, locale) }, { source: 'Terminerinnerung', ignoreDnd: true });
     sent++;
   }
   return sent;

@@ -217,4 +217,10 @@ export default {
   'Geführte Tour starten': 'Start guided tour',
   'Academy starten': 'Start academy',
   'Geführte Tour zu diesem Bereich – direkt in der echten Oberfläche': 'Guided tour of this area, in the real product',
+  'App installieren': 'Install app',
+  'Startet wie eine App und meldet neue Nachrichten aufs Gerät.': 'Opens like an app and reports new messages on this device.',
+  'Installieren': 'Install',
+  'Dieser Browser unterstützt keine Push-Benachrichtigungen': 'This browser does not support push notifications',
+  'Benachrichtigungen sind im Browser blockiert – bitte in den Website-Einstellungen erlauben': 'Notifications are blocked in the browser – allow them in the site settings',
+  'Keine Erlaubnis erteilt': 'Permission was not granted',
 } satisfies Catalog;

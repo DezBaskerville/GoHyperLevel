@@ -406,20 +406,34 @@ const LABELS: Record<string, string> = {
   source: 'Quelle',
 };
 
+const LABELS_EN: Record<string, string> = {
+  first_name: 'First name',
+  last_name: 'Last name',
+  email: 'Email',
+  phone: 'Phone',
+  company: 'Company',
+  city: 'City',
+  country: 'Country',
+  website: 'Website',
+  source: 'Source',
+};
+
 /** Contact facts for the prompt; credential-like custom fields are left out, values redacted. */
-export function contactBlock(c: Record<string, any> | undefined, extras: { opportunities?: string[] } = {}): string {
-  if (!c) return '<kontakt>unbekannt</kontakt>';
+export function contactBlock(c: Record<string, any> | undefined, extras: { opportunities?: string[]; locale?: string } = {}): string {
+  const en = extras.locale === 'en-US' || extras.locale === 'en';
+  if (!c) return en ? '<kontakt>unknown</kontakt>' : '<kontakt>unbekannt</kontakt>';
+  const labels = en ? { ...LABELS, ...LABELS_EN } : LABELS;
   const lines: string[] = [];
-  for (const [k, label] of Object.entries(LABELS)) {
+  for (const [k, label] of Object.entries(labels)) {
     const v = String(c[k] ?? '').trim();
     if (v && !(k === 'first_name' && v === 'Website-Besucher')) lines.push(`${label}: ${clip(v, 200)}`);
   }
   if (Array.isArray(c.tags) && c.tags.length) lines.push(`Tags: ${c.tags.slice(0, 30).join(', ')}`);
   const custom = c.custom && typeof c.custom === 'object' ? Object.entries(c.custom).filter(([k, v]) => !SECRET_FIELD.test(k) && v !== '' && v !== null && typeof v !== 'object') : [];
-  for (const [k, v] of custom.slice(0, 30)) lines.push(`Feld ${k}: ${clip(String(v), 300)}`);
-  if (extras.opportunities?.length) lines.push(`Offene Opportunities: ${extras.opportunities.join('; ')}`);
-  if (c.created_at) lines.push(`Kontakt seit: ${String(c.created_at).slice(0, 10)}`);
-  return `<kontakt>\n${redactSecrets(lines.join('\n') || 'keine Angaben')}\n</kontakt>`;
+  for (const [k, v] of custom.slice(0, 30)) lines.push(`${en ? 'Field' : 'Feld'} ${k}: ${clip(String(v), 300)}`);
+  if (extras.opportunities?.length) lines.push(`${en ? 'Open opportunities' : 'Offene Opportunities'}: ${extras.opportunities.join('; ')}`);
+  if (c.created_at) lines.push(`${en ? 'Contact since' : 'Kontakt seit'}: ${String(c.created_at).slice(0, 10)}`);
+  return `<kontakt>\n${redactSecrets(lines.join('\n') || (en ? 'no details' : 'keine Angaben'))}\n</kontakt>`;
 }
 
 export interface MsgLike {
@@ -457,8 +471,10 @@ export function transcript(messages: MsgLike[], tz: string, max = 20): string {
   return `<verlauf>\n${redactSecrets(lines.join('\n\n'))}\n</verlauf>`;
 }
 
-export function nowLine(tz: string, open: boolean, at = new Date()): string {
-  const s = new Intl.DateTimeFormat('de-DE', { timeZone: tz, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at);
+export function nowLine(tz: string, open: boolean, at = new Date(), locale = 'de-DE'): string {
+  const en = locale === 'en-US' || locale === 'en';
+  const s = new Intl.DateTimeFormat(en ? 'en-US' : 'de-DE', { timeZone: tz, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at);
+  if (en) return `Now: ${s} (${tz}). The team is ${open ? 'available (business hours)' : 'not available (outside business hours)'}.`;
   return `Jetzt: ${s} (${tz}). Das Team ist gerade ${open ? 'erreichbar (Geschäftszeit)' : 'nicht erreichbar (außerhalb der Geschäftszeiten)'}.`;
 }
 
