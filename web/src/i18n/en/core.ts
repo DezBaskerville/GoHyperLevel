@@ -209,4 +209,7 @@ export default {
   'Verschoben auf Position {n} von {total}': 'Moved to position {n} of {total}',
   'Pfeiltasten wechseln die Kachel, Alt+Umschalt+Pfeiltasten verschieben sie.': 'Arrow keys switch tiles, Alt+Shift+arrow keys move this one.',
   'Reihenfolge zurücksetzen': 'Reset order',
+  // Seeded record names. displayName() translates these when they are shown; the stored value stays German.
+  'Übungs-Firma (Akademie)': 'Practice company (Academy)',
+  'Software- & SaaS-Firma (HQ)': 'Software & SaaS company (HQ)',
 } satisfies Catalog;

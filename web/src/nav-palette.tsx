@@ -3,7 +3,7 @@ import { Search as SearchIcon } from 'lucide-react';
 import { api } from './api';
 import { Icon, type IconName } from './icons';
 import { can, useSession } from './session';
-import { useT } from './i18n';
+import { displayName, useT } from './i18n';
 import { navigate, useFocusLayer, useRoute } from './ui';
 import { useCompanion } from './companion/store';
 import { AREA_KEYWORDS } from './areas/info';
@@ -115,9 +115,9 @@ export function PaletteDialog({ nav, close }: { nav: [string, IconName, string, 
       out.push({ key: 'favhere', label: pinned ? t('Diese Seite aus den Favoriten nehmen') : t('Diese Seite als Favorit anheften'), hint: label, icon: 'star', rank: 5, run: () => toggleFav(session.user.id, { path: here, label, icon: nav.find((n) => n[0] === route[0])?.[1] ?? 'star' }) });
     }
     for (const p of sortProjects(projects).filter((p) => p.status !== 'archiviert')) {
-      out.push({ key: `p${p.id}`, label: p.name, hint: p.tagline || t('Projekt öffnen'), icon: 'status', status: p.status, rank: 6, run: () => open(p.id, 'project') });
-      for (const s of p.claude_sessions) out.push({ key: `c${p.id}${s.url}`, label: `Claude: ${p.name}`, hint: s.label, icon: 'claude', rank: 8, run: () => window.open(s.url, '_blank', 'noopener') });
-      for (const s of p.codex_sessions ?? []) out.push({ key: `x${p.id}${s.url}`, label: `Codex: ${p.name}`, hint: s.label, icon: 'codex', rank: 8, run: () => window.open(s.url, '_blank', 'noopener') });
+      out.push({ key: `p${p.id}`, label: displayName(p.name), hint: p.tagline || t('Projekt öffnen'), icon: 'status', status: p.status, rank: 6, run: () => open(p.id, 'project') });
+      for (const s of p.claude_sessions) out.push({ key: `c${p.id}${s.url}`, label: `Claude: ${displayName(p.name)}`, hint: s.label, icon: 'claude', rank: 8, run: () => window.open(s.url, '_blank', 'noopener') });
+      for (const s of p.codex_sessions ?? []) out.push({ key: `x${p.id}${s.url}`, label: `Codex: ${displayName(p.name)}`, hint: s.label, icon: 'codex', rank: 8, run: () => window.open(s.url, '_blank', 'noopener') });
     }
     for (const d of docs) out.push({ key: `d${d.id}`, label: d.title, hint: d.project ?? t('Eingang'), icon: d.source === 'Codex' ? 'codex' : d.kind === 'artifact' ? 'artifact' : 'doc', rank: 7, run: () => window.open(d.url, '_blank', 'noopener') });
     if (session.user.role === 'admin')

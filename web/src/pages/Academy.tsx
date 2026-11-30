@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useLocale, useT } from '../i18n';
+import { displayName, useLocale, useT } from '../i18n';
 import { Icon } from '../icons';
 import { useSession } from '../session';
 import { ProfilesCard } from '../theme/Profiles';
@@ -98,7 +98,7 @@ function SandboxCard() {
             className="btn small ghost"
             disabled={busy}
             onClick={async () => {
-              if (!confirmAsk(t('„{name}“ mit allen Übungsdaten löschen?', { name: sb.name }))) return;
+              if (!confirmAsk(t('„{name}“ mit allen Übungsdaten löschen?', { name: displayName(sb.name) }))) return;
               setBusy(true);
               const back = session.locations.find((l) => l.id !== sb.id);
               if ((await act(() => deleteSandbox(), t('Übungs-Firma gelöscht'))) !== undefined) {

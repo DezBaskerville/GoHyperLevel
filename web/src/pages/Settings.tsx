@@ -36,7 +36,7 @@ import { MailboxSettings, MailboxTransportPanel } from './Mailboxes';
 import { Appearance } from '../theme/Appearance';
 import { PageSuspense, lazyPages } from '../lazy';
 import { UmzugPointer } from './UmzugPointer';
-import { fmtDateTime, tr, useT } from '../i18n';
+import { displayName, fmtDateTime, tr, useT } from '../i18n';
 import { LanguageField } from '../i18n/LanguageMenu';
 import { MoreFields, ProOnly, SimpleOnly } from '../areas/fields';
 import { SettingsTabs } from '../areas/SettingsTabs';
@@ -399,7 +399,7 @@ function Team() {
                 <td>
                   <Badge tone={u.role === 'admin' ? 'purple' : 'gray'}>{u.role === 'admin' ? t('Admin') : t('Mitarbeiter')}</Badge> {u.totp_enabled && <Badge tone="green">2FA</Badge>}
                 </td>
-                <td className="muted small">{u.role === 'admin' ? t('alle Sub-Accounts') : session.locations.filter((l) => u.locations.includes(l.id)).map((l) => l.name).join(', ')}</td>
+                <td className="muted small">{u.role === 'admin' ? t('alle Sub-Accounts') : session.locations.filter((l) => u.locations.includes(l.id)).map((l) => displayName(l.name)).join(', ')}</td>
                 <td className="actions">
                   <button className="btn small secondary" onClick={() => setEdit({ ...u, password: '' })}>
                     {t('Bearbeiten')}
@@ -439,7 +439,7 @@ function Team() {
           {edit.role === 'member' && (
             <Field label={t('Zugriff auf')}>
               {session.locations.map((l) => (
-                <Check key={l.id} checked={edit.locations.includes(l.id)} onChange={(v) => setEdit({ ...edit, locations: v ? [...edit.locations, l.id] : edit.locations.filter((x: string) => x !== l.id) })} label={l.name} />
+                <Check key={l.id} checked={edit.locations.includes(l.id)} onChange={(v) => setEdit({ ...edit, locations: v ? [...edit.locations, l.id] : edit.locations.filter((x: string) => x !== l.id) })} label={displayName(l.name)} />
               ))}
             </Field>
           )}
@@ -466,7 +466,7 @@ function Locations() {
       {session.locations.map((l) => (
         <div key={l.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--line)' }}>
           <span>
-            {l.name} {l.id === session.locationId && <Badge tone="blue">{t('aktiv')}</Badge>}
+            {displayName(l.name)} {l.id === session.locationId && <Badge tone="blue">{t('aktiv')}</Badge>}
           </span>
           <span className="actions">
             {l.id !== session.locationId && (
@@ -475,7 +475,7 @@ function Locations() {
               </button>
             )}
             {session.locations.length > 1 && (
-              <button className="btn small ghost" onClick={async () => confirmAsk(t('„{name}“ mit ALLEN Daten löschen?', { name: l.name })) && (await act(() => api.del(`/api/locations/${l.id}`))) && session.reload()}>
+              <button className="btn small ghost" onClick={async () => confirmAsk(t('„{name}“ mit ALLEN Daten löschen?', { name: displayName(l.name) })) && (await act(() => api.del(`/api/locations/${l.id}`))) && session.reload()}>
                 {t('Löschen')}
               </button>
             )}

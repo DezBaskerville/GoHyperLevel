@@ -4775,6 +4775,22 @@ export const ERRORS_EN: Record<string, string> = {
   "Team-Chat": "Team chat",
   "Office (Dokumente, Tabellen, Präsentationen, PDF)": "Office (documents, spreadsheets, presentations, PDF)",
   "Einstellungen des Sub-Accounts": "Sub-account settings",
+  // bank sync, voice and A2UI – messages the web app shows when English is selected
+  "Keine gültige A2UI-1.0-Nachricht (action oder callAgentFunction)": "Not a valid A2UI 1.0 message (action or callAgentFunction)",
+  "Die Agentur hat Enable Banking noch nicht eingerichtet (Buchhaltung → Bank → Bank verbinden → Agentur)": "The agency has not set up Enable Banking yet (Accounting → Bank → Connect a bank → Agency)",
+  "Bankverbindung nicht gefunden": "Bank connection not found",
+  "Der Abruf läuft gerade schon": "A sync is already running",
+  "Die Freigabe bei der Bank ist abgelaufen – bitte die Bank neu verbinden": "The bank’s authorization has expired – please connect the bank again",
+  "Eine Bank verbinden oder trennen dürfen nur Admins und Personen mit dem Recht „Einstellungen“": "Only admins and people with the “Settings” permission can connect or disconnect a bank",
+  "Bitte eine Bank wählen": "Please choose a bank",
+  "Diese Bank kennt Enable Banking nicht – bitte aus der Liste wählen": "Enable Banking doesn’t know this bank – please pick one from the list",
+  "Diese Bank bietet die Anbindung nur für Privatkonten an": "This bank only offers the connection for personal accounts",
+  "Diese Bank bietet die Anbindung nur für Geschäftskonten an": "This bank only offers the connection for business accounts",
+  "Enable Banking hat keine Anmeldeadresse geliefert": "Enable Banking did not return a sign-in address",
+  "enabled: true oder false": "enabled: true or false",
+  "App-ID von Enable Banking: eine UUID (z. B. 1a2b3c4d-…)": "Enable Banking app ID: a UUID (e.g. 1a2b3c4d-…)",
+  "Der Schlüssel ist zu lang": "The key is too long",
+  "Sprache: nur Deutsch (de-DE)": "Language: German only (de-DE)",
 };
 
 /** The English text of a German error message; unknown messages stay as they are. */
