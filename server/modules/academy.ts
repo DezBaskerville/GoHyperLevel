@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { App, Module } from '../core/app.js';
+import { selfFetch } from '../core/self-fetch.js';
 import { HttpError, bad, notFound, type Ctx } from '../core/http.js';
 import { id, now, sha256, token } from '../core/util.js';
 import { createLocation } from './core.js';
@@ -84,7 +85,7 @@ export async function seedSandbox(app: App, locationId: string): Promise<number>
   let ok = 0;
   const call = async (method: string, path: string, body?: unknown): Promise<any> => {
     try {
-      const r = await fetch(app.selfUrl + path, {
+      const r = await selfFetch(app, path, {
         method,
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),

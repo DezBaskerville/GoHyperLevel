@@ -1,3 +1,4 @@
+import { isSelfRelay } from './self-fetch.js';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { performance } from 'node:perf_hooks';
 import type { Duplex } from 'node:stream';
@@ -80,6 +81,8 @@ export interface App {
   resultFilters: ((ctx: Ctx, route: Route, result: unknown) => unknown)[];
   /** The app's own address for in-process calls (MCP relays REST), set once listening. */
   selfUrl: string;
+  /** Set when the host bound the server to a unix socket (e.g. SiteGround Node.js): in-process calls go over it (core/self-fetch.ts). */
+  selfSocket?: string;
 }
 
 export interface LocationRow {
@@ -245,8 +248,10 @@ export function createApp(config: Config, modules: Module[]) {
       return new Promise((r) =>
         server.listen(config.port, config.host, () => {
           const addr = server.address();
+          if (typeof addr === 'string') app.selfSocket = addr;
           const port = typeof addr === 'object' && addr ? addr.port : config.port;
           app.selfUrl = `http://127.0.0.1:${port}`;
+          console.log(`[self] in-process calls via ${app.selfSocket ? `unix socket ${app.selfSocket}` : app.selfUrl}`);
           perf.start();
           r(server);
         }),
@@ -616,7 +621,7 @@ export { SESSION_COOKIE };
 
 /** A request relayed by our own MCP endpoint (loopback + marker header). */
 export function isRelay(ctx: Ctx): boolean {
-  return ctx.req.headers['x-pghl-via'] === 'mcp' && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ctx.ip);
+  return ctx.req.headers['x-pghl-via'] === 'mcp' && (['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ctx.ip) || isSelfRelay(ctx.req.headers['x-pghl-relay']));
 }
 
 /** Extra origins a module may allow in the admin app (app.services.cspExtra), e.g. the browser phone's Twilio hosts. */
