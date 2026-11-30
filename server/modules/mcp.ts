@@ -716,7 +716,7 @@ export const mcpModule: Module = {
           const status = e instanceof HttpError ? ` (${e.status})` : '';
           const cause = netCause(e);
           if (cause) console.error(`[mcp] ${name}: ${(e as Error).message}${cause}`);
-          return { content: [{ type: 'text', text: `Fehler${status}: ${(e as Error).message}${cause} [via ${app.selfSocket ? 'socket' : app.selfUrl || 'unset'}]` }], isError: true };
+          return { content: [{ type: 'text', text: `Fehler${status}: ${(e as Error).message}${cause} [via ${app.selfServer ? 'in-process' : app.selfSocket ? 'socket' : app.selfUrl || 'unset'}]` }], isError: true };
         } finally {
           if (readToken) readToolTokens.delete(readToken);
         }
@@ -733,7 +733,7 @@ export const mcpModule: Module = {
               result = {
                 protocolVersion: PROTOCOL_VERSIONS.includes(wanted) ? wanted : PROTOCOL_VERSIONS[0],
                 capabilities: { tools: { listChanged: false } },
-                serverInfo: { name: 'gohigh', title: app.services.brandName?.() ?? 'HyperLevel', version: `${APP_VERSION}+selfsock` },
+                serverInfo: { name: 'gohigh', title: app.services.brandName?.() ?? 'HyperLevel', version: `${APP_VERSION}+inproc` },
                 instructions:
                   (compact ? 'Kompaktmodus: Finde das passende Werkzeug mit ghl_search (Stichworte, z. B. „Kontakt anlegen“) und führe es mit ghl_execute {tool, arguments} aus. ' : '') +
                   (c.agency

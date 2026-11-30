@@ -79,10 +79,12 @@ export interface App {
   afterRead: ((ctx: Ctx, route: Route) => void)[];
   /** Rewrite what an authenticated route answers for this caller (e.g. hide contact names from logins without the contacts area). */
   resultFilters: ((ctx: Ctx, route: Route, result: unknown) => unknown)[];
-  /** The app's own address for in-process calls (MCP relays REST), set once listening. */
+  /** The app's own address for in-process calls (MCP relays REST), set once listening. TCP fallback only (core/self-fetch.ts). */
   selfUrl: string;
-  /** Set when the host bound the server to a unix socket (e.g. SiteGround Node.js): in-process calls go over it (core/self-fetch.ts). */
+  /** Set when the host bound the server to a unix socket. Unused when selfServer is set. */
   selfSocket?: string;
+  /** The listening http.Server. Relays dispatch on it in-process; hosts that intercept listen() still have this object (core/self-fetch.ts). */
+  selfServer?: Server;
 }
 
 export interface LocationRow {
@@ -248,10 +250,11 @@ export function createApp(config: Config, modules: Module[]) {
       return new Promise((r) =>
         server.listen(config.port, config.host, () => {
           const addr = server.address();
+          app.selfServer = server;
           if (typeof addr === 'string') app.selfSocket = addr;
           const port = typeof addr === 'object' && addr ? addr.port : config.port;
           app.selfUrl = `http://127.0.0.1:${port}`;
-          console.log(`[self] in-process calls via ${app.selfSocket ? `unix socket ${app.selfSocket}` : app.selfUrl}`);
+          console.log(`[self] in-process calls via in-process (${app.selfSocket ? `unix socket ${app.selfSocket}` : app.selfUrl})`);
           perf.start();
           r(server);
         }),
@@ -355,7 +358,7 @@ export function clientIp(req: IncomingMessage, behindProxy: boolean, hops = 1): 
       .filter(Boolean);
     if (list.length) return list[Math.max(0, list.length - Math.max(1, hops))];
   }
-  return req.socket.remoteAddress || '';
+  return req.socket?.remoteAddress || '';
 }
 
 /** Long-lived requests that are slow by design (long polls, streams): not counted as slow. */
@@ -621,7 +624,8 @@ export { SESSION_COOKIE };
 
 /** A request relayed by our own MCP endpoint (loopback + marker header). */
 export function isRelay(ctx: Ctx): boolean {
-  return ctx.req.headers['x-pghl-via'] === 'mcp' && (['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ctx.ip) || isSelfRelay(ctx.req.headers['x-pghl-relay']));
+  const ip = ctx.ip || '';
+  return ctx.req.headers['x-pghl-via'] === 'mcp' && (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || isSelfRelay(ctx.req.headers['x-pghl-relay']));
 }
 
 /** Extra origins a module may allow in the admin app (app.services.cspExtra), e.g. the browser phone's Twilio hosts. */
