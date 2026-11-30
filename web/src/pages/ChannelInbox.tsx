@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon, channelIcon } from '../icons';
 import { api, currentLocation } from '../api';
@@ -35,6 +36,7 @@ export function useMoreChannels(contact: any, messages: any[] | undefined) {
 }
 
 function ChatPanel({ channel, contact, st, onSent }: { channel: string; contact: any; st: any; onSent: () => void }) {
+  const tx = useT('more');
   const [body, setBody] = useState('');
   const [file, setFile] = useState('');
   const [showFile, setShowFile] = useState(false);
@@ -44,15 +46,15 @@ function ChatPanel({ channel, contact, st, onSent }: { channel: string; contact:
   const send = async () => {
     let ignoreDnd = false;
     if (contact.dnd) {
-      if (!confirmAsk('Kontakt hat „Nicht stören“. Trotzdem senden?')) return;
+      if (!confirmAsk(tx('Kontakt hat „Nicht stören“. Trotzdem senden?'))) return;
       ignoreDnd = true;
     }
     setBusy(true);
     const r = await act(() => api.post('/api/messages', { contact_id: contact.id, channel, body, ...(file.trim() ? { media_url: file.trim() } : {}), ignoreDnd }));
     setBusy(false);
     if (!r) return;
-    if (r.status === 'failed') toast(`Nicht gesendet: ${r.error}`);
-    else toast(`Per ${MORE_LABELS[channel]} gesendet`);
+    if (r.status === 'failed') toast(tx("Nicht gesendet: {v0}", { v0: (r.error) }));
+    else toast(tx("Per {v0} gesendet", { v0: (MORE_LABELS[channel]) }));
     setBody('');
     setFile('');
     onSent();
@@ -60,32 +62,30 @@ function ChatPanel({ channel, contact, st, onSent }: { channel: string; contact:
   return (
     <div data-tour={`composer-${channel}`}>
       <div className="muted small chan-to">
-        <Icon name={channelIcon(channel)} size={13} /> an {st.handle || 'den Kontakt'}
-        {channel === 'discord' && <> · {st.where === 'channel' ? 'Antwort im Kanal' : 'Direktnachricht'}</>}
+        <Icon name={channelIcon(channel)} size={13} /> an {st.handle || tx('den Kontakt')}
+        {channel === 'discord' && <> · {st.where === 'channel' ? tx('Antwort im Kanal') : tx('Direktnachricht')}</>}
       </div>
-      <Textarea value={body} onChange={setBody} rows={4} placeholder={`${MORE_LABELS[channel]}-Nachricht an ${contact.first_name || 'den Kontakt'}`} />
-      {channel === 'telegram' && showFile && <Input value={file} onChange={setFile} placeholder="https://… (Bild, PDF, Audio oder Video)" aria-label="Datei-Link" />}
+      <Textarea value={body} onChange={setBody} rows={4} placeholder={tx("{v0}-Nachricht an {v1}", { v0: (MORE_LABELS[channel]), v1: (contact.first_name || 'den Kontakt') })} />
+      {channel === 'telegram' && showFile && <Input value={file} onChange={setFile} placeholder={tx("https://… (Bild, PDF, Audio oder Video)")} aria-label={tx("Datei-Link")} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <small className="muted">
-          {body.length} / {limit} Zeichen
-          {channel === 'telegram' && !showFile && (
+          {body.length} / {limit} {tx("Zeichen")}{channel === 'telegram' && !showFile && (
             <>
               {' · '}
               <button type="button" className="linkbtn" onClick={() => setShowFile(true)}>
-                <Icon name="file" size={12} /> Datei-Link anhängen
-              </button>
+                <Icon name="file" size={12} /> {tx("Datei-Link anhängen")}</button>
             </>
           )}
         </small>
         <button className="btn" disabled={!canSend} onClick={send}>
-          <Icon name={channelIcon(channel)} size={14} className={`ico chan-ico chan-${channel}`} /> Senden
-        </button>
+          <Icon name={channelIcon(channel)} size={14} className={`ico chan-ico chan-${channel}`} /> {tx("Senden")}</button>
       </div>
     </div>
   );
 }
 
 function PushPanel({ contact, st, onSent }: { contact: any; st: any; onSent: () => void }) {
+  const tx = useT('more');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [url, setUrl] = useState('');
@@ -96,7 +96,7 @@ function PushPanel({ contact, st, onSent }: { contact: any; st: any; onSent: () 
     const r = await act(() => api.post('/api/messages', { contact_id: contact.id, channel: 'push', subject: title, body, url: url.trim() }));
     setBusy(false);
     if (!r) return;
-    toast(r.status === 'failed' ? `Nicht gesendet: ${r.error}` : `Push an ${r.devices ?? 1} Gerät(e) gesendet`);
+    toast(r.status === 'failed' ? tx("Nicht gesendet: {v0}", { v0: (r.error) }) : tx("Push an {v0} Gerät(e) gesendet", { v0: (r.devices ?? 1) }));
     setTitle('');
     setBody('');
     setUrl('');
@@ -105,16 +105,15 @@ function PushPanel({ contact, st, onSent }: { contact: any; st: any; onSent: () 
   return (
     <>
       <div className="muted small chan-to">
-        <Icon name="push" size={13} /> Browser-Benachrichtigung an {st.devices} {st.devices === 1 ? 'Gerät' : 'Geräte'}
+        <Icon name="push" size={13} /> {tx("Browser-Benachrichtigung an")}{st.devices} {st.devices === 1 ? tx('Gerät') : tx('Geräte')}
       </div>
-      <Input value={title} onChange={setTitle} placeholder="Titel (leer = Firmenname)" maxLength={80} />
-      <Textarea value={body} onChange={setBody} rows={3} placeholder="Kurzer Text" />
-      <Input value={url} onChange={setUrl} placeholder="Link beim Antippen (https://…, optional)" />
+      <Input value={title} onChange={setTitle} placeholder={tx("Titel (leer = Firmenname)")} maxLength={80} />
+      <Textarea value={body} onChange={setBody} rows={3} placeholder={tx("Kurzer Text")} />
+      <Input value={url} onChange={setUrl} placeholder={tx("Link beim Antippen (https://…, optional)")} />
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <small className="muted">{body.length} / 300 Zeichen</small>
+        <small className="muted">{body.length} {tx("/ 300 Zeichen")}</small>
         <button className="btn" disabled={!canSend} onClick={send}>
-          <Icon name="push" size={14} /> Senden
-        </button>
+          <Icon name="push" size={14} /> {tx("Senden")}</button>
       </div>
     </>
   );
@@ -122,6 +121,7 @@ function PushPanel({ contact, st, onSent }: { contact: any; st: any; onSent: () 
 
 /** Photo, voice message, video, document or map link of a Telegram/Discord message. */
 export function ChannelMedia({ m }: { m: any }) {
+  const tx = useT('more');
   const [broken, setBroken] = useState(false);
   let a: any = m?.channel_media;
   if (typeof a === 'string') {
@@ -135,8 +135,7 @@ export function ChannelMedia({ m }: { m: any }) {
   if (a.kind === 'location' && Number.isFinite(a.lat) && Number.isFinite(a.lng)) {
     return (
       <a className="media-link" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`} target="_blank" rel="noreferrer">
-        <Icon name="location" size={14} /> Karte öffnen
-      </a>
+        <Icon name="location" size={14} /> {tx("Karte öffnen")}</a>
     );
   }
   // Files we sent are a link the platform fetched; only https is shown.
@@ -148,11 +147,11 @@ export function ChannelMedia({ m }: { m: any }) {
     ) : null;
   }
   const src = `/api/messages/channels/media/${encodeURIComponent(m.id)}?locationId=${encodeURIComponent(currentLocation())}`;
-  if (broken) return <div className="media-link muted">Datei nicht mehr verfügbar</div>;
+  if (broken) return <div className="media-link muted">{tx("Datei nicht mehr verfügbar")}</div>;
   if (a.kind === 'image' || a.kind === 'sticker') {
     return (
       <a href={src} target="_blank" rel="noreferrer" className="media-wrap">
-        <img className={`media-img${a.kind === 'sticker' ? ' sticker' : ''}`} src={src} alt={a.kind === 'sticker' ? 'Sticker' : 'Bild'} loading="lazy" onError={() => setBroken(true)} />
+        <img className={`media-img${a.kind === 'sticker' ? ' sticker' : ''}`} src={src} alt={a.kind === 'sticker' ? tx('Sticker') : tx('Bild')} loading="lazy" onError={() => setBroken(true)} />
       </a>
     );
   }
@@ -160,7 +159,7 @@ export function ChannelMedia({ m }: { m: any }) {
   if (a.kind === 'video') return <video className="media-video" controls preload="none" src={src} onError={() => setBroken(true)} />;
   return (
     <a className="media-link" href={src} target="_blank" rel="noreferrer">
-      <Icon name="file" size={14} /> {a.filename || 'Datei öffnen'}
+      <Icon name="file" size={14} /> {a.filename || tx('Datei öffnen')}
     </a>
   );
 }

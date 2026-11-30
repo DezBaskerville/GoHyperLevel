@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useState } from 'react';
 import { dt } from '../api';
 import { Badge, Modal, Spinner, act } from '../ui';
@@ -8,17 +9,18 @@ import { EXISTING_LABELS, JOB_STATUS, type Job, type ReportRow, type UmzugApi } 
 export const isLive = (j?: Pick<Job, 'status'> | null) => j?.status === 'running' || j?.status === 'undoing';
 
 export function ReportTable({ rows }: { rows: ReportRow[] }) {
-  if (!rows.length) return <p className="muted">Es gab nichts zu übernehmen.</p>;
+  const tx = useT('more');
+  if (!rows.length) return <p className="muted">{tx("Es gab nichts zu übernehmen.")}</p>;
   return (
     <div className="table-wrap" data-tour="um-report">
       <table className="t um-report">
         <thead>
           <tr>
-            <th>Was</th>
-            <th className="num">Neu</th>
-            <th className="num">Aktualisiert</th>
-            <th className="num">Übersprungen</th>
-            <th className="num">Fehler</th>
+            <th>{tx("Was")}</th>
+            <th className="num">{tx("Neu")}</th>
+            <th className="num">{tx("Aktualisiert")}</th>
+            <th className="num">{tx("Übersprungen")}</th>
+            <th className="num">{tx("Fehler")}</th>
           </tr>
         </thead>
         <tbody>
@@ -38,30 +40,29 @@ export function ReportTable({ rows }: { rows: ReportRow[] }) {
 }
 
 function UndoModal({ job, onClose, onConfirm }: { job: Job; onClose: () => void; onConfirm: () => void }) {
+  const tx = useT('more');
   return (
     <Modal
-      title="Umzug rückgängig machen?"
+      title={tx("Umzug rückgängig machen?")}
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
-          </button>
+            {tx("Abbrechen")}</button>
           <button className="btn danger" onClick={onConfirm} data-tour="um-undo-confirm">
-            Rückgängig machen
-          </button>
+            {tx("Rückgängig machen")}</button>
         </>
       }
     >
       <p>
-        Alles, was der Umzug aus {job.source_label} <strong>neu angelegt</strong> hat, wird wieder gelöscht. Kontakte, die es schon gab und die der Umzug nur ergänzt hat, bekommen ihre alten Werte zurück.
-      </p>
-      <p className="muted small">Bleiben dürfen: Kontakte, an denen du nach dem Umzug selbst etwas geändert hast, Tags und Felder, die inzwischen anderswo benutzt werden, und aktivierte Automationen. Der Bericht danach nennt alles, was stehen blieb.</p>
+        {tx("Alles, was der Umzug aus")}{job.source_label} <strong>{tx("neu angelegt")}</strong> {tx("hat, wird wieder gelöscht. Kontakte, die es schon gab und die der Umzug nur ergänzt hat, bekommen ihre alten Werte zurück.")}</p>
+      <p className="muted small">{tx("Bleiben dürfen: Kontakte, an denen du nach dem Umzug selbst etwas geändert hast, Tags und Felder, die inzwischen anderswo benutzt werden, und aktivierte Automationen. Der Bericht danach nennt alles, was stehen blieb.")}</p>
     </Modal>
   );
 }
 
 export function UmzugRun({ api, jobId, first, onJob, onImport, onNew }: { api: UmzugApi; jobId: string; first?: Job; onJob: () => void; onImport: (dryRun: Job) => void; onNew: () => void }) {
+  const tx = useT('more');
   const [job, setJob] = useState<Job | undefined>(first);
   const [undo, setUndo] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -113,33 +114,31 @@ export function UmzugRun({ api, jobId, first, onJob, onImport, onNew }: { api: U
         <div className="um-run-head">
           <div>
             <h3>
-              {dry ? 'Probelauf' : 'Umzug'} aus {job.source_label} <Badge tone={tone}>{undoing ? 'wird rückgängig gemacht' : statusText}</Badge>
+              {dry ? tx('Probelauf') : tx('Umzug')} aus {job.source_label} <Badge tone={tone}>{undoing ? tx('wird rückgängig gemacht') : statusText}</Badge>
             </h3>
             <div className="muted small">
-              Gestartet {dt(job.created_at)}
-              {job.finished_at ? ` · fertig ${dt(job.finished_at)}` : ''}
+              {tx("Gestartet")}{dt(job.created_at)}
+              {job.finished_at ? tx(" · fertig {v0}", { v0: (dt(job.finished_at)) }) : ''}
             </div>
           </div>
           <div className="um-actions">
             {job.status === 'running' && (
               <button className="btn secondary" disabled={busy} onClick={() => void run('pause')} data-tour="um-pause">
-                Pausieren
-              </button>
+                {tx("Pausieren")}</button>
             )}
             {(job.status === 'interrupted' || (job.status === 'failed' && !job.undone_at)) && !job.undo && (
               <button className="btn" disabled={busy} onClick={() => void run('resume')} data-tour="um-resume">
-                Fortsetzen
-              </button>
+                {tx("Fortsetzen")}</button>
             )}
           </div>
         </div>
         {(live || job.status === 'interrupted') && (
           <>
-            <div className="um-bar" role="progressbar" aria-valuenow={job.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Fortschritt">
+            <div className="um-bar" role="progressbar" aria-valuenow={job.percent} aria-valuemin={0} aria-valuemax={100} aria-label={tx("Fortschritt")}>
               <div style={{ width: `${Math.max(live ? 3 : 0, job.percent)}%` }} />
             </div>
             <p className="muted small">
-              {undoing ? 'Das Angelegte wird wieder entfernt …' : job.step_label ? `${job.step_label}: ${job.processed}${job.total ? ` von ${job.total}` : ''}` : 'Startet …'}
+              {undoing ? tx('Das Angelegte wird wieder entfernt …') : job.step_label ? `${job.step_label}: ${job.processed}${job.total ? tx(" von {v0}", { v0: (job.total) }) : ''}` : tx('Startet …')}
             </p>
           </>
         )}
@@ -154,28 +153,26 @@ export function UmzugRun({ api, jobId, first, onJob, onImport, onNew }: { api: U
           </div>
         )}
         {job.error && <p className="um-err">{job.error}</p>}
-        {job.status === 'interrupted' && <p className="muted small">Pausiert – mit „Fortsetzen“ geht es an derselben Stelle weiter. Schon Übernommenes wird nicht doppelt angelegt.</p>}
+        {job.status === 'interrupted' && <p className="muted small">{tx("Pausiert – mit „Fortsetzen“ geht es an derselben Stelle weiter. Schon Übernommenes wird nicht doppelt angelegt.")}</p>}
       </div>
 
       {!live && (
         <div className="card">
-          <h3>{dry ? 'So würde der Import aussehen' : 'Ergebnis'}</h3>
-          {dry && <p className="muted small">Im Probelauf wurde nichts geschrieben. Gelesen werden höchstens die ersten Datensätze jedes Teils, die Zahlen sind deshalb nur ein Ausschnitt.</p>}
+          <h3>{dry ? tx('So würde der Import aussehen') : tx('Ergebnis')}</h3>
+          {dry && <p className="muted small">{tx("Im Probelauf wurde nichts geschrieben. Gelesen werden höchstens die ersten Datensätze jedes Teils, die Zahlen sind deshalb nur ein Ausschnitt.")}</p>}
           <ReportTable rows={job.report} />
           {job.undo && (
             <div className="um-undone">
-              <h4>Rückgängig gemacht</h4>
+              <h4>{tx("Rückgängig gemacht")}</h4>
               <ul>
                 {Object.entries(job.undo.deleted).map(([k, n]) => (
                   <li key={k}>
-                    {n} {EXISTING_LABELS[k] ?? k} gelöscht
-                  </li>
+                    {n} {EXISTING_LABELS[k] ?? k} {tx("gelöscht")}</li>
                 ))}
-                {job.undo.restored > 0 && <li>{job.undo.restored} Kontakte auf den alten Stand zurückgesetzt</li>}
+                {job.undo.restored > 0 && <li>{job.undo.restored} {tx("Kontakte auf den alten Stand zurückgesetzt")}</li>}
                 {Object.entries(job.undo.kept).map(([k, n]) => (
                   <li key={k}>
-                    {n} {EXISTING_LABELS[k] ?? k} bleiben stehen (inzwischen verändert oder in Benutzung)
-                  </li>
+                    {n} {EXISTING_LABELS[k] ?? k} {tx("bleiben stehen (inzwischen verändert oder in Benutzung)")}</li>
                 ))}
                 {job.undo.notes.map((n) => (
                   <li key={n}>{n}</li>
@@ -186,24 +183,21 @@ export function UmzugRun({ api, jobId, first, onJob, onImport, onNew }: { api: U
           <div className="um-actions">
             {dry && job.status === 'done' && (
               <button className="btn" onClick={() => onImport(job)} data-tour="um-start">
-                Jetzt importieren
-              </button>
+                {tx("Jetzt importieren")}</button>
             )}
             {!dry && ['done', 'failed', 'interrupted'].includes(job.status) && (
               <button className="btn secondary" disabled={busy} onClick={() => setUndo(true)} data-tour="um-undo">
-                Umzug rückgängig machen
-              </button>
+                {tx("Umzug rückgängig machen")}</button>
             )}
             <button className="btn ghost" onClick={onNew}>
-              Neuer Umzug
-            </button>
+              {tx("Neuer Umzug")}</button>
           </div>
         </div>
       )}
 
       {!!job.warnings?.length && (
         <div className="card um-warn" data-tour="um-warnings">
-          <h3>Hinweise ({job.warnings.length})</h3>
+          <h3>{tx("Hinweise (")}{job.warnings.length})</h3>
           <ul>
             {job.warnings.slice(0, 12).map((w, i) => (
               <li key={i}>{w}</li>
@@ -211,7 +205,7 @@ export function UmzugRun({ api, jobId, first, onJob, onImport, onNew }: { api: U
           </ul>
           {job.warnings.length > 12 && (
             <details>
-              <summary>Alle {job.warnings.length} Hinweise zeigen</summary>
+              <summary>{tx("Alle")}{job.warnings.length} {tx("Hinweise zeigen")}</summary>
               <ul>
                 {job.warnings.slice(12).map((w, i) => (
                   <li key={i}>{w}</li>
@@ -224,7 +218,7 @@ export function UmzugRun({ api, jobId, first, onJob, onImport, onNew }: { api: U
 
       {!!job.log?.length && (
         <details className="um-log">
-          <summary>Protokoll ({job.log.length} Zeilen)</summary>
+          <summary>{tx("Protokoll (")}{job.log.length} {tx("Zeilen)")}</summary>
           <pre>{job.log.join('\n')}</pre>
         </details>
       )}
@@ -243,19 +237,20 @@ export function UmzugRun({ api, jobId, first, onJob, onImport, onNew }: { api: U
 }
 
 export function UmzugHistory({ jobs, onOpen }: { jobs: Job[]; onOpen: (j: Job) => void }) {
+  const tx = useT('more');
   if (!jobs.length) return null;
   return (
     <div className="card" data-tour="um-history">
-      <h3>Letzte Umzüge</h3>
+      <h3>{tx("Letzte Umzüge")}</h3>
       <div className="table-wrap">
         <table className="t">
           <thead>
             <tr>
-              <th>Wann</th>
-              <th>Quelle</th>
-              <th>Art</th>
+              <th>{tx("Wann")}</th>
+              <th>{tx("Quelle")}</th>
+              <th>{tx("Art")}</th>
               <th>Status</th>
-              <th>Ergebnis</th>
+              <th>{tx("Ergebnis")}</th>
               <th />
             </tr>
           </thead>
@@ -267,15 +262,14 @@ export function UmzugHistory({ jobs, onOpen }: { jobs: Job[]; onOpen: (j: Job) =
                 <tr key={j.id}>
                   <td>{dt(j.created_at)}</td>
                   <td>{j.source_label}</td>
-                  <td>{j.kind === 'dry_run' ? 'Probelauf' : j.origin === 'file' ? 'Import (Datei)' : 'Import'}</td>
+                  <td>{j.kind === 'dry_run' ? tx('Probelauf') : j.origin === 'file' ? tx('Import (Datei)') : tx('Import')}</td>
                   <td>
                     <Badge tone={tone}>{text}</Badge>
                   </td>
-                  <td className="muted small">{j.report.length ? `${total} Datensätze` : j.error ? 'Fehler' : '–'}</td>
+                  <td className="muted small">{j.report.length ? tx("{v0} Datensätze", { v0: (total) }) : j.error ? tx('Fehler') : '–'}</td>
                   <td>
                     <button className="btn small secondary" onClick={() => onOpen(j)}>
-                      Öffnen
-                    </button>
+                      {tx("Öffnen")}</button>
                   </td>
                 </tr>
               );

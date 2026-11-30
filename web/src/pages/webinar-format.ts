@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /** Pure helpers of the Webinare pages (no React, no browser): fields that take minutes or mm:ss, deep edits, labels. Tested in tests/webinar-ui.test.ts. */
 
 export const WEEKDAYS: [string, string][] = [
@@ -90,7 +91,7 @@ export function videoLabel(v: any): string {
     case 'studio_upload':
       return `Video-Studio-Upload${v.name ? `: ${v.name}` : ''}`;
     default:
-      return 'Noch kein Video';
+      return tr('webinars')('Noch kein Video');
   }
 }
 

@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { api, d } from '../api';
 import { Icon } from '../icons';
@@ -59,30 +60,32 @@ function Ext({ url }: { url: string }) {
 
 /** What applies when there is no own link: env first, then the maintainer default, then the sign-up page. */
 function Fallback({ r }: { r: Row }) {
+  const tx = useT('growth');
   if (r.env_url !== null)
     return r.env_url ? (
       <>
-        <Ext url={r.env_url} /> <span className="muted small">PGHL_REFERRALS</span>
+        <Ext url={r.env_url} /> <span className="muted small">{tx("PGHL_REFERRALS")}</span>
       </>
     ) : (
-      <span className="muted small">Anmelde-Seite (PGHL_REFERRALS)</span>
+      <span className="muted small">{tx("Anmelde-Seite (PGHL_REFERRALS)")}</span>
     );
   if (r.default_url)
     return (
       <>
-        <Ext url={r.default_url} /> <span className="muted small">HyperLevel-Partner-Link</span>
+        <Ext url={r.default_url} /> <span className="muted small">{tx("HyperLevel-Partner-Link")}</span>
       </>
     );
   return r.signup ? (
     <>
-      <Ext url={r.signup} /> <span className="muted small">kein Partner-Link</span>
+      <Ext url={r.signup} /> <span className="muted small">{tx("kein Partner-Link")}</span>
     </>
   ) : (
-    <span className="muted small">kein Link bekannt</span>
+    <span className="muted small">{tx("kein Link bekannt")}</span>
   );
 }
 
 export function PartnerLinks() {
+  const tx = useT('growth');
   const brand = useSession().branding.name;
   const s = useLoad(() => api.get<Overview>('/api/agency/referrals'), []);
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -119,30 +122,26 @@ export function PartnerLinks() {
     <div className="partner-links" data-tour="partner-links">
       <div className="card pl-intro">
         <h2>
-          <Icon name="link" size={18} /> Partner-Links
-        </h2>
+          <Icon name="link" size={18} /> {tx("Partner-Links")}</h2>
         <p>
-          Wo {brand} nach einem Schlüssel oder Konto bei einem Anbieter fragt, steht ein Link <b>„Konto anlegen ↗“</b>. Ist für den Anbieter ein <b>Partner-Link</b> hinterlegt, führt er über dessen Partnerprogramm und trägt das Kennzeichen <span className="partner-chip">Partner-Link</span>. Für dich und deine Kunden ändert sich dadurch nichts.
-        </p>
+          {tx("Wo")}{brand} {tx("nach einem Schlüssel oder Konto bei einem Anbieter fragt, steht ein Link")}<b>{tx("„Konto anlegen ↗“")}</b>{tx(". Ist für den Anbieter ein")}<b>{tx("Partner-Link")}</b> {tx("hinterlegt, führt er über dessen Partnerprogramm und trägt das Kennzeichen")}<span className="partner-chip">{tx("Partner-Link")}</span>{tx(". Für dich und deine Kunden ändert sich dadurch nichts.")}</p>
         <p className="muted small">
-          Voreingestellt sind die Partner-Links des HyperLevel-Maintainers; die Kennzeichnung erklärt: „{PARTNER_HINT}“ Du kannst jeden durch einen eigenen Link ersetzen, einzeln oder ganz abschalten – dann erscheint die normale Anmelde-Seite. Gezählt werden nur Klicks je Anbieter über <code>/go/…</code>, keine Personen, IP-Adressen oder Browser-Daten. Server-weit abschalten: <code>PGHL_REFERRALS_DISABLED=1</code>; eigene Links per Umgebung: <code>PGHL_REFERRALS</code> (JSON). Anleitung: <code>docs/referrals.md</code>.
+          {tx("Voreingestellt sind die Partner-Links des HyperLevel-Maintainers; die Kennzeichnung erklärt: „")}{PARTNER_HINT}{tx("“ Du kannst jeden durch einen eigenen Link ersetzen, einzeln oder ganz abschalten – dann erscheint die normale Anmelde-Seite. Gezählt werden nur Klicks je Anbieter über")}<code>/go/…</code>{tx(", keine Personen, IP-Adressen oder Browser-Daten. Server-weit abschalten:")}<code>{tx("PGHL_REFERRALS_DISABLED=1")}</code>{tx("; eigene Links per Umgebung:")}<code>{tx("PGHL_REFERRALS")}</code> {tx("(JSON). Anleitung:")}<code>docs/referrals.md</code>.
         </p>
         <div className="pl-global" data-tour="partner-links-toggle">
-          <Check checked={v.enabled} onChange={(enabled) => put({ enabled }, enabled ? 'Partner-Links an' : 'Nur noch normale Anmelde-Links')} label={<b>Partner-Links verwenden</b>} />
+          <Check checked={v.enabled} onChange={(enabled) => put({ enabled }, enabled ? 'Partner-Links an' : tx('Nur noch normale Anmelde-Links'))} label={<b>{tx("Partner-Links verwenden")}</b>} />
           <span className="muted small">
-            {active ? `${partners} von ${v.providers.length} Anbietern mit Partner-Link` : 'Aus – überall die normale Anmelde-Seite'} · {v.total_clicks} Klicks gesamt
-          </span>
+            {active ? tx("{v0} von {v1} Anbietern mit Partner-Link", { v0: (partners), v1: (v.providers.length) }) : tx('Aus – überall die normale Anmelde-Seite')} · {v.total_clicks} {tx("Klicks gesamt")}</span>
         </div>
-        {v.disabled_by_env && <p className="pl-warn">Auf dem Server ist <code>PGHL_REFERRALS_DISABLED=1</code> gesetzt – es werden nur normale Anmelde-Links gezeigt, egal was hier steht.</p>}
-        {v.env_invalid && <p className="pl-warn"><code>PGHL_REFERRALS</code> ist kein gültiges JSON-Objekt und wird ignoriert.</p>}
+        {v.disabled_by_env && <p className="pl-warn">{tx("Auf dem Server ist")}<code>{tx("PGHL_REFERRALS_DISABLED=1")}</code> {tx("gesetzt – es werden nur normale Anmelde-Links gezeigt, egal was hier steht.")}</p>}
+        {v.env_invalid && <p className="pl-warn"><code>{tx("PGHL_REFERRALS")}</code> {tx("ist kein gültiges JSON-Objekt und wird ignoriert.")}</p>}
       </div>
 
       <div className="integ-toolbar" data-tour="partner-links-filter">
-        <input type="search" placeholder="Anbieter suchen …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Anbieter suchen" />
+        <input type="search" placeholder={tx("Anbieter suchen …")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Anbieter suchen")} />
         <div className="chips">
           <button className={`chip${cat === '' ? ' on' : ''}`} onClick={() => setCat('')}>
-            Alle
-          </button>
+            {tx("Alle")}</button>
           {v.categories.map((c) => (
             <button key={c} className={`chip${cat === c ? ' on' : ''}`} onClick={() => setCat(cat === c ? '' : c)}>
               {c}
@@ -156,12 +155,12 @@ export function PartnerLinks() {
           <table className="t pl-table">
             <thead>
               <tr>
-                <th>Anbieter</th>
-                <th>Standard</th>
-                <th>Eigener Link</th>
-                <th>Partner-Link</th>
-                <th>Ziel jetzt</th>
-                <th className="num">Klicks</th>
+                <th>{tx("Anbieter")}</th>
+                <th>{tx("Standard")}</th>
+                <th>{tx("Eigener Link")}</th>
+                <th>{tx("Partner-Link")}</th>
+                <th>{tx("Ziel jetzt")}</th>
+                <th className="num">{tx("Klicks")}</th>
               </tr>
             </thead>
             <tbody>
@@ -185,8 +184,8 @@ export function PartnerLinks() {
                         inputMode="url"
                         value={own ?? ''}
                         onChange={(e) => setLink(r.id, e.target.value.trim() ? e.target.value : null)}
-                        placeholder="https://… (leer = Standard)"
-                        aria-label={`Eigener Link für ${r.name}`}
+                        placeholder={tx("https://… (leer = Standard)")}
+                        aria-label={tx("Eigener Link für {v0}", { v0: (r.name) })}
                       />
                     </td>
                     <td data-label="Partner-Link">
@@ -195,16 +194,16 @@ export function PartnerLinks() {
                     <td data-label="Ziel jetzt" className="pl-target">
                       {r.url ? (
                         <>
-                          {r.is_referral ? <span className="partner-chip">Partner-Link</span> : <Badge>{SOURCE[r.source ?? 'signup']}</Badge>}
-                          {r.is_referral && <span className="muted small"> {BY[r.source!]}</span>}
+                          {r.is_referral ? <span className="partner-chip">{tx("Partner-Link")}</span> : <Badge>{tx(SOURCE[r.source ?? 'signup'])}</Badge>}
+                          {r.is_referral && <span className="muted small"> {tx(BY[r.source!])}</span>}
                         </>
                       ) : (
-                        <span className="muted small">kein Link</span>
+                        <span className="muted small">{tx("kein Link")}</span>
                       )}
                     </td>
                     <td data-label="Klicks" className="num">
                       <b>{r.clicks}</b>
-                      {r.partner_clicks > 0 && <div className="muted small">{r.partner_clicks} als Partner-Link</div>}
+                      {r.partner_clicks > 0 && <div className="muted small">{r.partner_clicks} {tx("als Partner-Link")}</div>}
                       {r.last_click_on && <div className="muted small">zuletzt {d(r.last_click_on)}</div>}
                     </td>
                   </tr>
@@ -214,22 +213,19 @@ export function PartnerLinks() {
           </table>
         </div>
       ) : (
-        <Empty>Kein Anbieter passt zur Suche.</Empty>
+        <Empty>{tx("Kein Anbieter passt zur Suche.")}</Empty>
       )}
 
       <div className="row pl-actions" data-tour="partner-links-save">
         <button className="btn" disabled={!dirty || busy} onClick={() => put({ links }, 'Partner-Links gespeichert')}>
-          Speichern
-        </button>
+          {tx("Speichern")}</button>
         {dirty && (
           <button className="btn secondary" onClick={() => setLinks(saved)}>
-            Verwerfen
-          </button>
+            {tx("Verwerfen")}</button>
         )}
         <span className="grow" />
-        <button className="btn ghost" disabled={!v.total_clicks || busy} onClick={async () => confirmAsk('Alle Klick-Zähler auf 0 setzen?') && (await act(() => api.del<Overview>('/api/agency/referrals/clicks'), 'Zähler zurückgesetzt').then((r) => r && s.setData(r)))}>
-          Zähler zurücksetzen
-        </button>
+        <button className="btn ghost" disabled={!v.total_clicks || busy} onClick={async () => confirmAsk(tx('Alle Klick-Zähler auf 0 setzen?')) && (await act(() => api.del<Overview>('/api/agency/referrals/clicks'), tx('Zähler zurückgesetzt')).then((r) => r && s.setData(r)))}>
+          {tx("Zähler zurücksetzen")}</button>
       </div>
     </div>
   );

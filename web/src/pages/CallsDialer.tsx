@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../icons';
 import { api, dt } from '../api';
@@ -29,36 +30,36 @@ const KIND_LABEL: Record<string, string> = { retry: 'später nochmal versuchen',
 // --- settings -----------------------------------------------------------------------------------------------------------------
 
 function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const tx = useT('calls');
   const data = useLoad(() => api.get('/api/dialer/settings'), []);
   const [s, setS] = useState<any>(null);
   useEffect(() => {
     if (data.data && !s) setS(JSON.parse(JSON.stringify(data.data.settings)));
   }, [data.data]);
-  if (!data.data || !s) return <Modal title="Anrufzeiten und Regeln" onClose={onClose}><Spinner /></Modal>;
+  if (!data.data || !s) return <Modal title={tx("Anrufzeiten und Regeln")} onClose={onClose}><Spinner /></Modal>;
   const set = (p: any) => setS({ ...s, ...p });
   const setDisp = (i: number, p: any) => set({ dispositions: s.dispositions.map((d: any, j: number) => (j === i ? { ...d, ...p } : d)) });
   const save = async () => {
-    if (await act(() => api.put('/api/dialer/settings', s), 'Gespeichert')) {
+    if (await act(() => api.put('/api/dialer/settings', s), tx('Gespeichert'))) {
       onSaved();
       onClose();
     }
   };
   return (
     <Modal
-      title="Anrufzeiten und Regeln"
+      title={tx("Anrufzeiten und Regeln")}
       wide
       onClose={onClose}
       footer={
         <button className="btn" onClick={save}>
-          Speichern
-        </button>
+          {tx("Speichern")}</button>
       }
     >
-      <p className="muted small">Der Power-Dialer ruft nur an, wenn alle diese Regeln erfüllt sind. Die Prüfung läuft auf dem Server – auch ein direkter Klick auf „Anrufen“ umgeht sie nicht. Zeitzone: {data.data.timezone}.</p>
-      <h4 style={{ margin: '8px 0' }}>Anrufzeiten</h4>
+      <p className="muted small">{tx("Der Power-Dialer ruft nur an, wenn alle diese Regeln erfüllt sind. Die Prüfung läuft auf dem Server – auch ein direkter Klick auf „Anrufen“ umgeht sie nicht. Zeitzone:")}{data.data.timezone}.</p>
+      <h4 style={{ margin: '8px 0' }}>{tx("Anrufzeiten")}</h4>
       <div className="cr-line" style={{ marginBottom: 8 }}>
         {DAYS.map(([k, l]) => (
-          <Check key={k} checked={s.days.includes(k)} onChange={(on) => set({ days: on ? [...s.days, k] : s.days.filter((x: string) => x !== k) })} label={l} />
+          <Check key={k} checked={s.days.includes(k)} onChange={(on) => set({ days: on ? [...s.days, k] : s.days.filter((x: string) => x !== k) })} label={tx(l)} />
         ))}
       </div>
       <div className="cr-form-row">
@@ -69,42 +70,42 @@ function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: ()
           <Input type="time" value={s.to} onChange={(v) => set({ to: v })} />
         </Field>
       </div>
-      <Check checked={s.skip_holidays} onChange={(v) => set({ skip_holidays: v })} label="An gesetzlichen Feiertagen nicht anrufen" />
+      <Check checked={s.skip_holidays} onChange={(v) => set({ skip_holidays: v })} label={tx("An gesetzlichen Feiertagen nicht anrufen")} />
       {s.skip_holidays && (
-        <Field label="Bundesland">
-          <Select value={s.holiday_state} onChange={(v) => set({ holiday_state: v })} placeholder="nur bundesweite Feiertage" options={data.data.states.map((x: any) => [x.code, x.name])} />
+        <Field label={tx("Bundesland")}>
+          <Select value={s.holiday_state} onChange={(v) => set({ holiday_state: v })} placeholder={tx("nur bundesweite Feiertage")} options={data.data.states.map((x: any) => [x.code, x.name])} />
         </Field>
       )}
-      <h4 style={{ margin: '14px 0 8px' }}>Einwilligung</h4>
-      <Field label="Wer darf angerufen werden?" hint={data.data.consent_module ? 'Das Einwilligungs-Modul ist aktiv.' : 'Das Einwilligungs-Modul ist nicht aktiv: nur „Nicht stören“ zählt.'}>
-        <Select value={s.consent_policy} onChange={(v) => set({ consent_policy: v })} options={[['ledger', 'Nach der Einwilligungs-Regel des Projekts (Ledger)'], ['strict', 'Streng: nur mit bestätigter Telefon-Einwilligung']]} />
+      <h4 style={{ margin: '14px 0 8px' }}>{tx("Einwilligung")}</h4>
+      <Field label={tx("Wer darf angerufen werden?")} hint={data.data.consent_module ? tx('Das Einwilligungs-Modul ist aktiv.') : tx('Das Einwilligungs-Modul ist nicht aktiv: nur „Nicht stören“ zählt.')}>
+        <Select value={s.consent_policy} onChange={(v) => set({ consent_policy: v })} options={[['ledger', tx('Nach der Einwilligungs-Regel des Projekts (Ledger)')], ['strict', tx('Streng: nur mit bestätigter Telefon-Einwilligung')]]} />
       </Field>
-      <h4 style={{ margin: '14px 0 8px' }}>Versuche</h4>
+      <h4 style={{ margin: '14px 0 8px' }}>{tx("Versuche")}</h4>
       <div className="cr-form-row">
-        <Field label="Höchstens … Versuche je Kontakt">
+        <Field label={tx("Höchstens … Versuche je Kontakt")}>
           <Input type="number" min={1} max={20} value={s.max_attempts} onChange={(v) => set({ max_attempts: Number(v) })} />
         </Field>
-        <Field label="Pause bis zum nächsten Versuch (Minuten)">
+        <Field label={tx("Pause bis zum nächsten Versuch (Minuten)")}>
           <Input type="number" min={5} max={10080} value={s.retry_minutes} onChange={(v) => set({ retry_minutes: Number(v) })} />
         </Field>
-        <Field label="Pause nach einem Gespräch (Sekunden)" hint="Zeit für Notizen, bevor der nächste Kontakt kommt.">
+        <Field label={tx("Pause nach einem Gespräch (Sekunden)")} hint={tx("Zeit für Notizen, bevor der nächste Kontakt kommt.")}>
           <Input type="number" min={0} max={300} value={s.wrap_seconds} onChange={(v) => set({ wrap_seconds: Number(v) })} />
         </Field>
       </div>
-      <h4 style={{ margin: '14px 0 8px' }}>Ergebnisse (Gesprächsausgang)</h4>
+      <h4 style={{ margin: '14px 0 8px' }}>{tx("Ergebnisse (Gesprächsausgang)")}</h4>
       <div className="cr-lines">
         {s.dispositions.map((d: any, i: number) => (
           <div className="cr-line" key={d.key}>
             <div className="grow">
-              <Input value={d.label} onChange={(v) => setDisp(i, { label: v })} aria-label={`Bezeichnung ${d.key}`} />
+              <Input value={d.label} onChange={(v) => setDisp(i, { label: v })} aria-label={tx("Bezeichnung {v0}", { v0: (d.key) })} />
             </div>
             <Select value={d.kind} onChange={(v) => setDisp(i, { kind: v })} options={Object.entries(KIND_LABEL)} />
-            <Check checked={d.positive} onChange={(v) => setDisp(i, { positive: v })} label="Erfolg" />
-            <Check checked={d.dnd} onChange={(v) => setDisp(i, { dnd: v })} label="Nicht mehr anrufen" />
+            <Check checked={d.positive} onChange={(v) => setDisp(i, { positive: v })} label={tx("Erfolg")} />
+            <Check checked={d.dnd} onChange={(v) => setDisp(i, { dnd: v })} label={tx("Nicht mehr anrufen")} />
           </div>
         ))}
       </div>
-      <p className="muted small">„Nicht mehr anrufen“ widerruft die Telefon-Einwilligung des Kontakts und stoppt alle offenen Einträge. Mindestens ein Ergebnis muss das bedeuten.</p>
+      <p className="muted small">{tx("„Nicht mehr anrufen“ widerruft die Telefon-Einwilligung des Kontakts und stoppt alle offenen Einträge. Mindestens ein Ergebnis muss das bedeuten.")}</p>
     </Modal>
   );
 }
@@ -112,6 +113,7 @@ function SettingsDialog({ onClose, onSaved }: { onClose: () => void; onSaved: ()
 // --- create a list ---------------------------------------------------------------------------------------------------------------
 
 function ListDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (l: any) => void }) {
+  const tx = useT('calls');
   const smart = useLoad(() => api.get<any[]>('/api/smart-lists').catch(() => []), []);
   const tags = useLoad(() => api.get<any[]>('/api/tags').catch(() => []), []);
   const drops = useLoad(() => api.get('/api/telephony/audio?kind=drop').catch(() => ({ audio: [] })), []);
@@ -123,7 +125,7 @@ function ListDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (l
     else body.tags = [f.tag];
     const r = await act(() => api.post('/api/dialer/lists', body));
     if (r) {
-      toast(`${r.sync.total} Kontakte in der Liste${r.sync.no_phone ? ` (${r.sync.no_phone} ohne Telefonnummer ausgelassen)` : ''}`);
+      toast(tx("{v0} Kontakte in der Liste{v1}", { v0: (r.sync.total), v1: (r.sync.no_phone ? tx(' ({n} ohne Telefonnummer ausgelassen)', { n: r.sync.no_phone }) : '') }));
       onCreated(r);
       onClose();
     }
@@ -131,33 +133,32 @@ function ListDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (l
   const ok = f.name.trim() && (f.source === 'smart_list' ? f.smart_list_id : f.tag);
   return (
     <Modal
-      title="Neue Anrufliste"
+      title={tx("Neue Anrufliste")}
       onClose={onClose}
       footer={
         <button className="btn" disabled={!ok} onClick={create}>
-          Liste anlegen
-        </button>
+          {tx("Liste anlegen")}</button>
       }
     >
       <Field label="Name">
-        <Input value={f.name} onChange={(v) => set({ name: v })} maxLength={100} placeholder="z. B. Webinar-Teilnehmer nachfassen" />
+        <Input value={f.name} onChange={(v) => set({ name: v })} maxLength={100} placeholder={tx("z. B. Webinar-Teilnehmer nachfassen")} />
       </Field>
-      <Field label="Woher kommen die Kontakte?">
-        <Select value={f.source} onChange={(v) => set({ source: v })} options={[['smart_list', 'Aus einer Smart List'], ['tags', 'Aus einem Tag']]} />
+      <Field label={tx("Woher kommen die Kontakte?")}>
+        <Select value={f.source} onChange={(v) => set({ source: v })} options={[['smart_list', tx('Aus einer Smart List')], ['tags', tx('Aus einem Tag')]]} />
       </Field>
       {f.source === 'smart_list' ? (
-        <Field label="Smart List" hint="Nur Kontakte mit Telefonnummer kommen in die Liste. Kontakte, die nicht angerufen werden dürfen, werden beim Durchgehen markiert.">
-          <Select value={f.smart_list_id} onChange={(v) => set({ smart_list_id: v })} placeholder="— bitte wählen —" options={(smart.data ?? []).map((x) => [x.id, x.name])} />
+        <Field label={tx("Smart List")} hint={tx("Nur Kontakte mit Telefonnummer kommen in die Liste. Kontakte, die nicht angerufen werden dürfen, werden beim Durchgehen markiert.")}>
+          <Select value={f.smart_list_id} onChange={(v) => set({ smart_list_id: v })} placeholder={tx("— bitte wählen —")} options={(smart.data ?? []).map((x) => [x.id, x.name])} />
         </Field>
       ) : (
         <Field label="Tag">
-          <Select value={f.tag} onChange={(v) => set({ tag: v })} placeholder="— bitte wählen —" options={(tags.data ?? []).map((x) => x.name)} />
+          <Select value={f.tag} onChange={(v) => set({ tag: v })} placeholder={tx("— bitte wählen —")} options={(tags.data ?? []).map((x) => x.name)} />
         </Field>
       )}
-      <Field label="Nachricht für die Mailbox (optional)" hint="Eine Aufnahme, die der Dialer bei einem Anrufbeantworter abspielt. Unter Telefonmenü → Audio als „Voicemail-Drop“ anlegen.">
+      <Field label={tx("Nachricht für die Mailbox (optional)")} hint={tx("Eine Aufnahme, die der Dialer bei einem Anrufbeantworter abspielt. Unter Telefonmenü → Audio als „Voicemail-Drop“ anlegen.")}>
         <Select value={f.drop_id} onChange={(v) => set({ drop_id: v })} placeholder="keine" options={(drops.data?.audio ?? []).map((a: any) => [a.id, a.name])} />
       </Field>
-      <Field label="Notiz zur Liste (optional)">
+      <Field label={tx("Notiz zur Liste (optional)")}>
         <Textarea value={f.notes} onChange={(v) => set({ notes: v })} rows={2} maxLength={2000} />
       </Field>
     </Modal>
@@ -167,6 +168,7 @@ function ListDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (l
 // --- working a list ---------------------------------------------------------------------------------------------------------------
 
 function Session({ list, onBack }: { list: any; onBack: () => void }) {
+  const tx = useT('calls');
   const settings = useLoad(() => api.get('/api/dialer/settings'), []);
   const colleagues = useLoad(() => api.get<any[]>('/api/phone/colleagues').catch(() => []), []);
   const phone = usePhone();
@@ -218,17 +220,17 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
       const r = await act(() => api.post('/api/calls', { contact_id: c.id, dialer_item_id: item.id }));
       if (r) {
         setCallId(r.id);
-        toast('Dein Telefon klingelt gleich – nimm ab, dann wird verbunden.');
+        toast(tx('Dein Telefon klingelt gleich – nimm ab, dann wird verbunden.'));
       }
     }
     setBusy(false);
   };
 
   const dispose = async (d: any) => {
-    if (d.kind === 'callback' && !cb.at) return toast('Bitte Datum und Uhrzeit des Rückrufs wählen.');
-    if (d.dnd && !confirmAsk(`${item.contact.name} wird nicht mehr angerufen (Einwilligung wird widerrufen). Fortfahren?`)) return;
+    if (d.kind === 'callback' && !cb.at) return toast(tx('Bitte Datum und Uhrzeit des Rückrufs wählen.'));
+    if (d.dnd && !confirmAsk(tx("{v0} wird nicht mehr angerufen (Einwilligung wird widerrufen). Fortfahren?", { v0: (item.contact.name) }))) return;
     setBusy(true);
-    const r = await act(() => api.post(`/api/dialer/items/${item.id}/disposition`, { code: d.key, note, call_id: callId || undefined, ...(d.kind === 'callback' ? { callback_at: new Date(cb.at).toISOString(), callback_user: cb.user || undefined } : {}) }), `Gespeichert: ${d.label}`);
+    const r = await act(() => api.post(`/api/dialer/items/${item.id}/disposition`, { code: d.key, note, call_id: callId || undefined, ...(d.kind === 'callback' ? { callback_at: new Date(cb.at).toISOString(), callback_user: cb.user || undefined } : {}) }), tx("Gespeichert: {v0}", { v0: (d.label) }));
     setBusy(false);
     if (!r) return;
     setState({ ...state, item: null, counts: r.counts, finished: true });
@@ -251,7 +253,7 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
   const drop = async () => {
     if (!callId) return;
     setBusy(true);
-    const r = await act(() => api.post(`/api/dialer/calls/${callId}/drop`, {}), 'Nachricht wird abgespielt – der Anruf endet danach.');
+    const r = await act(() => api.post(`/api/dialer/calls/${callId}/drop`, {}), tx('Nachricht wird abgespielt – der Anruf endet danach.'));
     setBusy(false);
     if (r) {
       setState({ ...state, item: null, finished: true });
@@ -265,25 +267,24 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
     <>
       <div className="tl-bar">
         <button className="btn secondary" onClick={onBack}>
-          ← Alle Listen
-        </button>
+          {tx("← Alle Listen")}</button>
         <h2 style={{ margin: 0 }} className="grow">
           {list.name}
         </h2>
-        {w && <span className={`tl-window ${w.open ? 'open' : 'closed'}`}>{w.open ? 'Anrufzeit läuft' : w.reason}</span>}
-        <Check checked={auto} onChange={setAuto} label="Automatisch weiter" tour="dialer-auto" />
+        {w && <span className={`tl-window ${w.open ? 'open' : 'closed'}`}>{w.open ? tx('Anrufzeit läuft') : w.reason}</span>}
+        <Check checked={auto} onChange={setAuto} label={tx("Automatisch weiter")} tour="dialer-auto" />
       </div>
       <SortableGrid id="calls-dialer.stats" className="stats" style={{ marginBottom: 14 }}>
-        <Stat label="Offen" value={counts.pending} />
-        <Stat label="Rückrufe" value={counts.callback} />
-        <Stat label="Erledigt" value={counts.done} sub={`von ${counts.total}`} />
-        <Stat label="Gesperrt" value={counts.blocked} sub="Nicht stören oder keine Einwilligung" />
+        <Stat label={tx("Offen")} value={counts.pending} />
+        <Stat label={tx("Rückrufe")} value={counts.callback} />
+        <Stat label={tx("Erledigt")} value={counts.done} sub={tx("von {v0}", { v0: (counts.total) })} />
+        <Stat label={tx("Gesperrt")} value={counts.blocked} sub={tx("Nicht stören oder keine Einwilligung")} />
       </SortableGrid>
       {!state ? (
         <Spinner />
       ) : item ? (
         <div className="cr-panels two">
-          <Panel title="Aktueller Kontakt" tour="dialer-contact">
+          <Panel title={tx("Aktueller Kontakt")} tour="dialer-contact">
             <div className="tl-stage">
               <div className="tl-contact">
                 <h3>{item.contact.name}</h3>
@@ -297,14 +298,13 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
                   </div>
                 )}
                 <div className="muted small">
-                  Versuch {item.attempts + 1} von {item.max_attempts}
-                  {item.next_at && ` · Rückruf fällig ${dt(item.next_at)}`}
+                  {tx("Versuch")}{item.attempts + 1} von {item.max_attempts}
+                  {item.next_at && tx(" · Rückruf fällig {v0}", { v0: (dt(item.next_at)) })}
                 </div>
               </div>
               <div className="actions">
                 <button className="btn" disabled={busy} onClick={call} data-tour="dialer-call">
-                  <Icon name="phone" size={16} /> Anrufen
-                </button>
+                  <Icon name="phone" size={16} /> {tx("Anrufen")}</button>
                 <button
                   className="btn secondary"
                   disabled={busy}
@@ -313,20 +313,17 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
                     void next();
                   }}
                 >
-                  Überspringen
-                </button>
+                  {tx("Überspringen")}</button>
                 <Link to={`contacts/${item.contact.id}`} className="btn secondary">
-                  Kontakt öffnen
-                </Link>
+                  {tx("Kontakt öffnen")}</Link>
                 {dialed && list.drop_id && (
-                  <button className="btn secondary" disabled={busy || !callId} onClick={drop} title="Spielt deine aufgenommene Nachricht ab und legt dann auf" data-tour="dialer-drop">
-                    <Icon name="voicemail" size={16} /> Mailbox: Nachricht abspielen
-                  </button>
+                  <button className="btn secondary" disabled={busy || !callId} onClick={drop} title={tx("Spielt deine aufgenommene Nachricht ab und legt dann auf")} data-tour="dialer-drop">
+                    <Icon name="voicemail" size={16} /> {tx("Mailbox: Nachricht abspielen")}</button>
                 )}
               </div>
               {item.notes.length > 0 && (
                 <div>
-                  <h4 style={{ margin: '4px 0 6px' }}>Letzte Notizen</h4>
+                  <h4 style={{ margin: '4px 0 6px' }}>{tx("Letzte Notizen")}</h4>
                   {item.notes.map((n: any, i: number) => (
                     <p key={i} className="small" style={{ margin: '0 0 6px', overflowWrap: 'anywhere' }}>
                       <span className="muted">{dt(n.created_at)}</span> {n.body}
@@ -336,20 +333,20 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
               )}
               {item.calls.length > 0 && (
                 <p className="muted small" style={{ margin: 0 }}>
-                  Frühere Anrufe: {item.calls.map((c: any) => `${dt(c.started_at)} ${c.direction === 'in' ? '←' : '→'} ${c.status}${c.duration ? ` (${dur(c.duration)})` : ''}`).join(' · ')}
+                  {tx("Frühere Anrufe:")}{item.calls.map((c: any) => `${dt(c.started_at)} ${c.direction === 'in' ? '←' : '→'} ${c.status}${c.duration ? ` (${dur(c.duration)})` : ''}`).join(' · ')}
                 </p>
               )}
             </div>
           </Panel>
-          <Panel title="Ergebnis" sub="Wie ist das Gespräch ausgegangen? Das Ergebnis beendet den Versuch und holt den nächsten Kontakt." tour="dialer-dispo">
-            <Field label="Notiz (landet beim Kontakt)">
+          <Panel title={tx("Ergebnis")} sub={tx("Wie ist das Gespräch ausgegangen? Das Ergebnis beendet den Versuch und holt den nächsten Kontakt.")} tour="dialer-dispo">
+            <Field label={tx("Notiz (landet beim Kontakt)")}>
               <Textarea value={note} onChange={setNote} rows={3} maxLength={4000} />
             </Field>
             <div className="cr-form-row">
-              <Field label="Rückruf am (nur bei „Rückruf vereinbart“)">
+              <Field label={tx("Rückruf am (nur bei „Rückruf vereinbart“)")}>
                 <Input type="datetime-local" value={cb.at} onChange={(v) => setCb({ ...cb, at: v })} />
               </Field>
-              <Field label="Rückruf übernimmt">
+              <Field label={tx("Rückruf übernimmt")}>
                 <Select value={cb.user} onChange={(v) => setCb({ ...cb, user: v })} placeholder="ich" options={(colleagues.data ?? []).map((u) => [u.id, u.name])} />
               </Field>
             </div>
@@ -365,18 +362,17 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
       ) : null}
       {item && <Slot name="call.panel" contactId={item.contact.id} listId={list.id} />}
       {!state || item ? null : (
-        <Panel title={state.finished ? 'Gespeichert' : state.done ? 'Fertig' : state.paused || state.waiting ? 'Gerade nicht möglich' : 'Kein Kontakt'}>
-          {state.finished && (wait > 0 ? <p>Nächster Kontakt in {wait} Sekunden …</p> : <p>Das Ergebnis ist gespeichert.</p>)}
+        <Panel title={state.finished ? tx('Gespeichert') : state.done ? tx('Fertig') : state.paused || state.waiting ? tx('Gerade nicht möglich') : tx('Kein Kontakt')}>
+          {state.finished && (wait > 0 ? <p>{tx("Nächster Kontakt in")}{wait} {tx("Sekunden …")}</p> : <p>{tx("Das Ergebnis ist gespeichert.")}</p>)}
           {state.reason && !state.finished && <p>{state.reason}</p>}
-          {state.next_window && <p className="muted">Weiter geht es ab {dt(state.next_window)}.</p>}
+          {state.next_window && <p className="muted">{tx("Weiter geht es ab")}{dt(state.next_window)}.</p>}
           <div className="actions">
             <button className="btn" disabled={busy} onClick={() => void next()}>
-              {state.finished ? 'Jetzt weiter' : 'Erneut versuchen'}
+              {state.finished ? tx('Jetzt weiter') : tx('Erneut versuchen')}
             </button>
             {wait > 0 && (
               <button className="btn secondary" onClick={() => (clearInterval(timer.current), setWait(0))}>
-                Pause machen
-              </button>
+                {tx("Pause machen")}</button>
             )}
           </div>
         </Panel>
@@ -388,6 +384,7 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
 // --- overview ---------------------------------------------------------------------------------------------------------------------
 
 export function CallsDialer() {
+  const tx = useT('calls');
   const can = useCanSettings();
   const lists = useLoad(() => api.get<any[]>('/api/dialer/lists'), []);
   const callbacks = useLoad(() => api.get<any[]>('/api/dialer/callbacks?mine=1'), []);
@@ -415,27 +412,25 @@ export function CallsDialer() {
     <Tl name="dialer">
       {st && (
         <SortableGrid id="calls-dialer.stats-2" className="stats" style={{ marginBottom: 14 }}>
-          <Stat label={`Anrufe (${st.days} Tage)`} value={st.calls} sub={`${st.answered} erreicht`} />
-          <Stat label="Erfolge" value={st.positive} sub={st.dispositions.map((d: any) => `${d.label} ${d.n}`).slice(0, 3).join(' · ') || undefined} />
-          <Stat label="Gesprächszeit" value={dur(st.talk_seconds)} />
+          <Stat label={tx("Anrufe ({v0} Tage)", { v0: (st.days) })} value={st.calls} sub={tx("{v0} erreicht", { v0: (st.answered) })} />
+          <Stat label={tx("Erfolge")} value={st.positive} sub={st.dispositions.map((d: any) => `${d.label} ${d.n}`).slice(0, 3).join(' · ') || undefined} />
+          <Stat label={tx("Gesprächszeit")} value={dur(st.talk_seconds)} />
         </SortableGrid>
       )}
       <div className="cr-panels">
         <Panel
-          title="Anruflisten"
-          sub="Ein Kontakt nach dem anderen: Anrufen, Ergebnis eintragen, nächster. Wer nicht angerufen werden darf, wird automatisch übersprungen."
+          title={tx("Anruflisten")}
+          sub={tx("Ein Kontakt nach dem anderen: Anrufen, Ergebnis eintragen, nächster. Wer nicht angerufen werden darf, wird automatisch übersprungen.")}
           wide
           tour="dialer-lists"
           actions={
             <>
               {can && (
                 <button className="btn secondary" onClick={() => setRules(true)}>
-                  <Icon name="settings" size={14} /> Zeiten und Regeln
-                </button>
+                  <Icon name="settings" size={14} /> {tx("Zeiten und Regeln")}</button>
               )}
               <button className="btn" onClick={() => setCreating(true)} data-tour="dialer-new">
-                <Icon name="plus" size={14} /> Neue Liste
-              </button>
+                <Icon name="plus" size={14} /> {tx("Neue Liste")}</button>
             </>
           }
         >
@@ -448,12 +443,12 @@ export function CallsDialer() {
                   side={
                     <>
                       {l.status === 'paused' && <Badge tone="yellow">pausiert</Badge>}
-                      {l.counts.callback > 0 && <Badge tone="blue">{l.counts.callback} Rückruf{l.counts.callback > 1 ? 'e' : ''}</Badge>}
+                      {l.counts.callback > 0 && <Badge tone="blue">{l.counts.callback} {tx("Rückruf")}{l.counts.callback > 1 ? 'e' : ''}</Badge>}
                       {l.counts.blocked > 0 && <Badge>{l.counts.blocked} gesperrt</Badge>}
                       <button
                         className="icon-btn"
-                        aria-label={l.status === 'paused' ? 'Liste fortsetzen' : 'Liste pausieren'}
-                        title={l.status === 'paused' ? 'Fortsetzen' : 'Pausieren'}
+                        aria-label={l.status === 'paused' ? tx('Liste fortsetzen') : tx('Liste pausieren')}
+                        title={l.status === 'paused' ? tx('Fortsetzen') : tx('Pausieren')}
                         onClick={async (e) => {
                           e.stopPropagation();
                           if (await act(() => api.patch(`/api/dialer/lists/${l.id}`, { status: l.status === 'paused' ? 'active' : 'paused' }))) void lists.reload();
@@ -463,13 +458,13 @@ export function CallsDialer() {
                       </button>
                       <button
                         className="icon-btn"
-                        aria-label="Kontakte neu einlesen"
-                        title="Neue Kontakte aus der Quelle einlesen und Gesperrte prüfen"
+                        aria-label={tx("Kontakte neu einlesen")}
+                        title={tx("Neue Kontakte aus der Quelle einlesen und Gesperrte prüfen")}
                         onClick={async (e) => {
                           e.stopPropagation();
                           const r = await act(() => api.post(`/api/dialer/lists/${l.id}/sync`));
                           if (r) {
-                            toast(`${r.added} neu, ${r.released} wieder freigegeben`);
+                            toast(tx("{v0} neu, {v1} wieder freigegeben", { v0: (r.added), v1: (r.released) }));
                             void lists.reload();
                           }
                         }}
@@ -478,10 +473,10 @@ export function CallsDialer() {
                       </button>
                       <button
                         className="icon-btn"
-                        aria-label={`${l.name} löschen`}
+                        aria-label={tx("{v0} löschen", { v0: (l.name) })}
                         onClick={async (e) => {
                           e.stopPropagation();
-                          if (confirmAsk(`Liste „${l.name}“ löschen? Offene Rückruf-Aufgaben gehen mit.`) && (await act(() => api.del(`/api/dialer/lists/${l.id}`), 'Gelöscht'))) void lists.reload();
+                          if (confirmAsk(tx("Liste „{v0}“ löschen? Offene Rückruf-Aufgaben gehen mit.", { v0: (l.name) })) && (await act(() => api.del(`/api/dialer/lists/${l.id}`), tx('Gelöscht')))) void lists.reload();
                         }}
                       >
                         <Icon name="trash" size={16} />
@@ -491,16 +486,16 @@ export function CallsDialer() {
                 >
                   <strong>{l.name}</strong>
                   <div className="cr-sub">
-                    {l.source === 'smart_list' ? `Smart List „${l.smart_list_name}“` : `Tag ${l.tags.join(', ')}`} · {l.counts.pending} offen · {l.counts.done}/{l.counts.total} erledigt
+                    {l.source === 'smart_list' ? tx("Smart List „{v0}“", { v0: (l.smart_list_name) }) : tx("Tag {v0}", { v0: (l.tags.join(', ')) })} · {l.counts.pending} {tx("offen ·")}{l.counts.done}/{l.counts.total} erledigt
                   </div>
                 </Item>
               ))}
             </div>
           ) : (
-            <Empty>Noch keine Anrufliste. Lege eine aus einer Smart List oder einem Tag an.</Empty>
+            <Empty>{tx("Noch keine Anrufliste. Lege eine aus einer Smart List oder einem Tag an.")}</Empty>
           )}
         </Panel>
-        <Panel title="Meine Rückrufe" sub="Vereinbarte Rückrufe, die dir gehören oder niemandem zugeteilt sind." tour="dialer-callbacks">
+        <Panel title={tx("Meine Rückrufe")} sub={tx("Vereinbarte Rückrufe, die dir gehören oder niemandem zugeteilt sind.")} tour="dialer-callbacks">
           {callbacks.data?.length ? (
             <div className="cr-list">
               {callbacks.data.map((c) => (
@@ -511,7 +506,7 @@ export function CallsDialer() {
                     const l = lists.data!.find((x) => x.id === c.list_id);
                     if (l) setOpen(l);
                   }}
-                  side={<Badge tone={c.due ? 'yellow' : 'gray'}>{c.due ? 'fällig' : dt(c.due_at)}</Badge>}
+                  side={<Badge tone={c.due ? 'yellow' : 'gray'}>{c.due ? tx('fällig') : dt(c.due_at)}</Badge>}
                 >
                   <strong>{c.name}</strong>
                   <div className="cr-sub">
@@ -522,12 +517,11 @@ export function CallsDialer() {
               ))}
             </div>
           ) : (
-            <p className="muted">Keine offenen Rückrufe.</p>
+            <p className="muted">{tx("Keine offenen Rückrufe.")}</p>
           )}
         </Panel>
         <Callout>
-          Der Power-Dialer hält sich an „Nicht stören“, die Einwilligung des Kontakts, deine Anrufzeiten und die Feiertage. Werbeanrufe bei Verbrauchern sind in Deutschland nur mit vorheriger ausdrücklicher Einwilligung erlaubt, bei Unternehmen mindestens mit mutmaßlicher Einwilligung (§ 7 UWG). Prüfe deine Listen entsprechend – das ist keine Rechtsberatung.
-        </Callout>
+          {tx("Der Power-Dialer hält sich an „Nicht stören“, die Einwilligung des Kontakts, deine Anrufzeiten und die Feiertage. Werbeanrufe bei Verbrauchern sind in Deutschland nur mit vorheriger ausdrücklicher Einwilligung erlaubt, bei Unternehmen mindestens mit mutmaßlicher Einwilligung (§ 7 UWG). Prüfe deine Listen entsprechend – das ist keine Rechtsberatung.")}</Callout>
       </div>
       {creating && <ListDialog onClose={() => setCreating(false)} onCreated={(l) => (void lists.reload(), setOpen(l))} />}
       {rules && <SettingsDialog onClose={() => setRules(false)} onSaved={() => void lists.reload()} />}

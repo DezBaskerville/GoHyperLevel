@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 
@@ -6,6 +7,7 @@ import { api } from '../api';
  * the chat page itself pushes the exact numbers (pghl:chat-unread) while it is open, so the menu follows live.
  */
 export function ChatBadge() {
+  const tx = useT('more');
   const [n, setN] = useState({ unread: 0, mentions: 0 });
   useEffect(() => {
     let live = true;
@@ -31,7 +33,7 @@ export function ChatBadge() {
   const total = n.mentions || n.unread;
   if (!total) return null;
   return (
-    <span className={`nav-badge${n.mentions ? ' hot' : ''}`} aria-label={n.mentions ? `${n.mentions} Erwähnungen` : `${n.unread} ungelesene Nachrichten`}>
+    <span className={`nav-badge${n.mentions ? ' hot' : ''}`} aria-label={n.mentions ? tx("{v0} Erwähnungen", { v0: (n.mentions) }) : tx("{v0} ungelesene Nachrichten", { v0: (n.unread) })}>
       {total > 99 ? '99+' : total}
     </span>
   );

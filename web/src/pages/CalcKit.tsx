@@ -1,3 +1,4 @@
+import { useT, tr } from '../i18n';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SPEC } from '../../../server/services/calc-spec';
 import type { CalcInput } from '../../../server/services/calc-engine';
@@ -61,7 +62,7 @@ export interface CalcCtx {
 export const CalcContext = createContext<CalcCtx | null>(null);
 export const useCalc = () => {
   const c = useContext(CalcContext);
-  if (!c) throw new Error('CalcContext fehlt');
+  if (!c) throw new Error(tr('calc')('CalcContext fehlt'));
   return c;
 };
 
@@ -122,6 +123,7 @@ export function T({ p, label, hint, wide }: { p: string; label: string; hint?: s
 }
 
 export function Sel({ p, label, options, hint }: { p: string; label: string; options: [string, string][]; hint?: string }) {
+  const tx = useT('calc');
   const { input, set } = useCalc();
   return (
     <label className="calc-f" title={hint ?? leafOf(p)?.desc}>
@@ -130,7 +132,7 @@ export function Sel({ p, label, options, hint }: { p: string; label: string; opt
         <select value={String(getAt(input, p))} aria-label={label} onChange={(e) => set(p, typeof getAt(input, p) === 'number' ? Number(e.target.value) : e.target.value)}>
           {options.map(([v, l]) => (
             <option key={v} value={v}>
-              {l}
+              {tx(l)}
             </option>
           ))}
         </select>

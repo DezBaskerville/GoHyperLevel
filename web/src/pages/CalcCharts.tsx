@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Month, Projection, Step, Tornado } from '../../../server/services/calc-engine';
 import { money } from '../../../server/services/calc-engine';
@@ -135,6 +136,7 @@ export function Waterfall({ steps, title, caption }: { steps: Step[]; title: str
 
 /** Which input moves the yearly net profit most: every bar spans the profit with the input −x % and +x %. */
 export function TornadoChart({ t, title, caption }: { t: Tornado; title: string; caption?: string }) {
+  const tx = useT('calc');
   const [ref, w] = useWidth<HTMLDivElement>();
   const narrow = w < 520;
   const labelW = narrow ? Math.min(130, Math.round(w * 0.36)) : 196;
@@ -149,15 +151,15 @@ export function TornadoChart({ t, title, caption }: { t: Tornado; title: string;
   const x0 = labelW + pad;
   const x1 = w - pad;
   const x = (v: number) => x0 + ((v - lo) / span) * (x1 - x0);
-  const alt = bars.map((b) => `${b.label}: ${eur(Math.min(b.low, b.high))} bis ${eur(Math.max(b.low, b.high))}`).join('; ');
-  if (!bars.length) return <p className="muted small">Keine Hebel mit Wirkung – es gibt nichts zu vergleichen.</p>;
+  const alt = bars.map((b) => tx("{v0}: {v1} bis {v2}", { v0: (b.label), v1: (eur(Math.min(b.low, b.high))), v2: (eur(Math.max(b.low, b.high))) })).join('; ');
+  if (!bars.length) return <p className="muted small">{tx("Keine Hebel mit Wirkung – es gibt nichts zu vergleichen.")}</p>;
   return (
     <Figure title={title} caption={caption} tour="calc-tornado">
       <div ref={ref} className="calc-chart">
-        <svg width={w} height={H} role="img" aria-label={`${title}. Basis ${eur(t.base)} pro Jahr. ${alt}`}>
+        <svg width={w} height={H} role="img" aria-label={tx("{v0}. Basis {v1} pro Jahr. {v2}", { v0: (title), v1: (eur(t.base)), v2: (alt) })}>
           <title>{title}</title>
           <text x={x(t.base)} y={11} textAnchor="middle" fontSize={11} fill="var(--viz-ink2)">
-            Basis {eur(t.base)}
+            {tx("Basis")}{eur(t.base)}
           </text>
           <line x1={x(t.base)} x2={x(t.base)} y1={16} y2={H - 2} stroke="var(--viz-axis)" strokeWidth={1.5} />
           {spans.map(({ b, lo: l, hi: h, lowIsMinus }, i) => {
@@ -169,10 +171,10 @@ export function TornadoChart({ t, title, caption }: { t: Tornado; title: string;
                   <title>{b.label}</title>
                 </text>
                 <rect x={x(l)} y={y + 2} width={Math.max(1, x(t.base) - x(l))} height={18} fill="var(--red)" opacity={0.9} rx={2}>
-                  <title>{`${b.label} ${lowIsMinus ? '−' : '+'}${Math.round(t.pct)} %: Nettogewinn ${eur(l)} pro Jahr`}</title>
+                  <title>{tx("{v0} {v1}{v2} %: Nettogewinn {v3} pro Jahr", { v0: (b.label), v1: (lowIsMinus ? '−' : '+'), v2: (Math.round(t.pct)), v3: (eur(l)) })}</title>
                 </rect>
                 <rect x={x(t.base)} y={y + 2} width={Math.max(1, x(h) - x(t.base))} height={18} fill="var(--viz-3)" rx={2}>
-                  <title>{`${b.label} ${lowIsMinus ? '+' : '−'}${Math.round(t.pct)} %: Nettogewinn ${eur(h)} pro Jahr`}</title>
+                  <title>{tx("{v0} {v1}{v2} %: Nettogewinn {v3} pro Jahr", { v0: (b.label), v1: (lowIsMinus ? '+' : '−'), v2: (Math.round(t.pct)), v3: (eur(h)) })}</title>
                 </rect>
                 <text x={x(l) - 4} y={y + 15} textAnchor="end" fontSize={11} fill="var(--viz-ink2)">
                   {axisLabel(l)}
@@ -185,18 +187,19 @@ export function TornadoChart({ t, title, caption }: { t: Tornado; title: string;
           })}
         </svg>
       </div>
-      <Legend items={[['var(--red)', 'schlechter als die Basis'], ['var(--viz-3)', 'besser als die Basis']]} />
+      <Legend items={[['var(--red)', tx('schlechter als die Basis')], ['var(--viz-3)', tx('besser als die Basis')]]} />
     </Figure>
   );
 }
 
 export function Legend({ items }: { items: [string, string][] }) {
+  const tx = useT('calc');
   return (
     <div className="calc-legend">
       {items.map(([c, l]) => (
-        <span key={l}>
+        <span key={tx(l)}>
           <i style={{ background: c }} aria-hidden />
-          {l}
+          {tx(l)}
         </span>
       ))}
     </div>
@@ -213,6 +216,7 @@ interface LineSeries {
 }
 
 function LineChart({ title, caption, series, months, marker, readout, tour }: { title: string; caption?: string; series: LineSeries[]; months: number[]; marker?: { x: number; label: string } | null; readout: (i: number) => string; tour?: string }) {
+  const tx = useT('calc');
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const H = 210;
@@ -231,7 +235,7 @@ function LineChart({ title, caption, series, months, marker, readout, tour }: { 
     const f = (e.clientX - r.left - m.l) / Math.max(1, r.width - m.l - m.r);
     setHover(Math.min(n - 1, Math.max(0, Math.round(f * (n - 1)))));
   };
-  const alt = `${title}. ${series.map((s) => `${s.label}: Monat 1 ${eur(s.values[0])}, Monat ${n} ${eur(s.values[n - 1])}`).join('; ')}`;
+  const alt = `${title}. ${series.map((s) => tx("{v0}: Monat 1 {v1}, Monat {v2} {v3}", { v0: (s.label), v1: (eur(s.values[0])), v2: (n), v3: (eur(s.values[n - 1])) })).join('; ')}`;
   return (
     <Figure title={title} caption={caption} tour={tour}>
       <div className="calc-readout" aria-live="polite">
@@ -283,29 +287,30 @@ const de = (v: number, d = 0) => new Intl.NumberFormat('de-DE', { maximumFractio
 
 /** MRR and monthly net profit, and the cumulative result with the break-even month. */
 export function ProjectionCharts({ p }: { p: Projection }) {
+  const tx = useT('calc');
   const ms: Month[] = p.months;
   if (!ms.length) return null;
   const t = ms.map((x) => x.t);
   return (
     <>
       <LineChart
-        title="Monatlicher Umsatz und Gewinn"
-        caption="Prognose nach Monaten"
+        title={tx("Monatlicher Umsatz und Gewinn")}
+        caption={tx("Prognose nach Monaten")}
         tour="calc-projection"
         months={t}
         series={[
           { key: 'mrr', label: 'Wiederkehrender Umsatz (MRR)', color: 'var(--viz-1)', values: ms.map((x) => x.mrr) },
-          { key: 'net', label: 'Nettogewinn im Monat', color: 'var(--viz-3)', values: ms.map((x) => x.net_profit) },
+          { key: 'net', label: tx('Nettogewinn im Monat'), color: 'var(--viz-3)', values: ms.map((x) => x.net_profit) },
         ]}
-        readout={(i) => `Monat ${ms[i].t}: ${de(ms[i].customers)} Kunden · MRR ${eur(ms[i].mrr)} · Nettogewinn ${eur(ms[i].net_profit)}`}
+        readout={(i) => tx("Monat {v0}: {v1} Kunden · MRR {v2} · Nettogewinn {v3}", { v0: (ms[i].t), v1: (de(ms[i].customers)), v2: (eur(ms[i].mrr)), v3: (eur(ms[i].net_profit)) })}
       />
       <LineChart
-        title="Gewinn kumuliert"
-        caption="inklusive einmaliger Investition"
+        title={tx("Gewinn kumuliert")}
+        caption={tx("inklusive einmaliger Investition")}
         months={t}
-        marker={p.breakeven_month ? { x: p.breakeven_month, label: `im Plus ab Monat ${p.breakeven_month}` } : null}
-        series={[{ key: 'cum', label: 'Gewinn seit Start', color: 'var(--viz-2)', values: ms.map((x) => x.cum_net) }]}
-        readout={(i) => `Monat ${ms[i].t}: seit Start ${eur(ms[i].cum_net)} · EBIT im Monat ${eur(ms[i].ebit)}`}
+        marker={p.breakeven_month ? { x: p.breakeven_month, label: tx("im Plus ab Monat {v0}", { v0: (p.breakeven_month) }) } : null}
+        series={[{ key: 'cum', label: tx('Gewinn seit Start'), color: 'var(--viz-2)', values: ms.map((x) => x.cum_net) }]}
+        readout={(i) => tx("Monat {v0}: seit Start {v1} · EBIT im Monat {v2}", { v0: (ms[i].t), v1: (eur(ms[i].cum_net)), v2: (eur(ms[i].ebit)) })}
       />
     </>
   );

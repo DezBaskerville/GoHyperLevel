@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useState } from 'react';
 import { Badge, Field, Input, Tabs, act, confirmAsk, toastError } from '../ui';
 import { sizeLabel, type Conn, type SourceInfo, type UFile, type UmzugApi } from './umzug-format';
@@ -31,6 +32,7 @@ export function UmzugConnect({
   onChanged: () => void;
   onNext: () => void;
 }) {
+  const tx = useT('more');
   const [creds, setCreds] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
   const [reconnect, setReconnect] = useState(false);
@@ -39,7 +41,7 @@ export function UmzugConnect({
 
   const connect = async () => {
     setBusy('connect');
-    const r = await act(() => api.put(`/api/umzug/connections/${src.key}`, creds), `${src.label} ist verbunden`);
+    const r = await act(() => api.put(`/api/umzug/connections/${src.key}`, creds), tx("{v0} ist verbunden", { v0: (src.label) }));
     setBusy('');
     if (r) {
       setCreds({});
@@ -48,8 +50,8 @@ export function UmzugConnect({
     }
   };
   const disconnect = async () => {
-    if (!confirmAsk(`Verbindung zu ${src.label} trennen? Der gespeicherte Schlüssel wird gelöscht – schon übernommene Daten bleiben.`)) return;
-    await act(() => api.del(`/api/umzug/connections/${src.key}`), 'Verbindung getrennt');
+    if (!confirmAsk(tx("Verbindung zu {v0} trennen? Der gespeicherte Schlüssel wird gelöscht – schon übernommene Daten bleiben.", { v0: (src.label) }))) return;
+    await act(() => api.del(`/api/umzug/connections/${src.key}`), tx('Verbindung getrennt'));
     onChanged();
   };
 
@@ -59,7 +61,7 @@ export function UmzugConnect({
     const added: string[] = [];
     for (const file of list) {
       if (file.size > maxMb * 1024 * 1024) {
-        toastError(new Error(`„${file.name}“ ist größer als ${maxMb} MB`));
+        toastError(new Error(tx("„{v0}“ ist größer als {v1} MB", { v0: (file.name), v1: (maxMb) })));
         continue;
       }
       const r = await act(() => api.upload(src.key, file, kind));
@@ -84,8 +86,8 @@ export function UmzugConnect({
     <div className="um-connect" data-tour="um-connect">
       <Tabs
         tabs={[
-          ['api', 'Mit Schlüssel verbinden'],
-          ['file', 'Export-Datei hochladen'],
+          ['api', tx('Mit Schlüssel verbinden')],
+          ['file', tx('Export-Datei hochladen')],
         ]}
         value={mode}
         onChange={(m) => onMode(m as 'api' | 'file')}
@@ -98,19 +100,16 @@ export function UmzugConnect({
               <>
                 <p>
                   <Badge tone="green">verbunden</Badge> <strong>{conn?.label || conn?.account}</strong>
-                  {conn?.hint && <span className="muted small"> · Schlüssel {conn.hint}</span>}
+                  {conn?.hint && <span className="muted small"> {tx("· Schlüssel")}{conn.hint}</span>}
                 </p>
-                <p className="muted small">Der Schlüssel liegt verschlüsselt auf deinem Server und wird nur für den Umzug gelesen.</p>
+                <p className="muted small">{tx("Der Schlüssel liegt verschlüsselt auf deinem Server und wird nur für den Umzug gelesen.")}</p>
                 <div className="um-actions">
                   <button className="btn" onClick={onNext} data-tour="um-next-preview">
-                    Weiter zur Vorschau
-                  </button>
+                    {tx("Weiter zur Vorschau")}</button>
                   <button className="btn secondary" onClick={() => setReconnect(true)}>
-                    Anderen Schlüssel eintragen
-                  </button>
+                    {tx("Anderen Schlüssel eintragen")}</button>
                   <button className="btn ghost" onClick={disconnect}>
-                    Trennen
-                  </button>
+                    {tx("Trennen")}</button>
                 </div>
               </>
             ) : (
@@ -127,19 +126,18 @@ export function UmzugConnect({
                 ))}
                 <div className="um-actions">
                   <button className="btn" type="submit" disabled={!ready || !!busy}>
-                    {busy === 'connect' ? 'Prüfe …' : 'Verbinden und prüfen'}
+                    {busy === 'connect' ? tx('Prüfe …') : tx('Verbinden und prüfen')}
                   </button>
                   {reconnect && (
                     <button className="btn ghost" type="button" onClick={() => setReconnect(false)}>
-                      Abbrechen
-                    </button>
+                      {tx("Abbrechen")}</button>
                   )}
                 </div>
               </form>
             )}
           </div>
           <div className="card um-howto">
-            <h3>So kommst du an den Schlüssel</h3>
+            <h3>{tx("So kommst du an den Schlüssel")}</h3>
             <ol>
               {src.howto.map((h) => (
                 <li key={h}>{h}</li>
@@ -150,8 +148,8 @@ export function UmzugConnect({
       ) : (
         <div className="um-two">
           <div className="card" data-tour="um-upload">
-            <h3>Dateien hochladen</h3>
-            <p className="muted small">Bis {maxMb} MB je Datei. Die Dateien liegen nur auf deinem Server und werden nach dem Import gelöscht.</p>
+            <h3>{tx("Dateien hochladen")}</h3>
+            <p className="muted small">{tx("Bis")}{maxMb} {tx("MB je Datei. Die Dateien liegen nur auf deinem Server und werden nach dem Import gelöscht.")}</p>
             <div className="um-exports">
               {src.exports.map((x) => (
                 <div key={x.key} className="um-export">
@@ -160,7 +158,7 @@ export function UmzugConnect({
                     <div className="muted small">{x.describe}</div>
                   </div>
                   <label className={`btn secondary${busy ? ' disabled' : ''}`}>
-                    {busy === `up-${x.key}` ? 'Lädt hoch …' : 'Datei wählen'}
+                    {busy === `up-${x.key}` ? tx('Lädt hoch …') : tx('Datei wählen')}
                     <input type="file" hidden multiple disabled={!!busy} accept={x.accept.join(',')} onChange={(e) => {
                       const picked = Array.from(e.target.files ?? []);
                       e.target.value = '';
@@ -172,39 +170,37 @@ export function UmzugConnect({
             </div>
             {files.length > 0 && (
               <div className="um-files">
-                <h4>Bereitliegende Dateien</h4>
+                <h4>{tx("Bereitliegende Dateien")}</h4>
                 {files.map((f) => (
                   <div key={f.id} className="um-file">
-                    <input type="checkbox" aria-label={`${f.name} verwenden`} checked={selected.includes(f.id)} onChange={(e) => onSelected(e.target.checked ? [...selected, f.id] : selected.filter((x) => x !== f.id))} />
+                    <input type="checkbox" aria-label={tx("{v0} verwenden", { v0: (f.name) })} checked={selected.includes(f.id)} onChange={(e) => onSelected(e.target.checked ? [...selected, f.id] : selected.filter((x) => x !== f.id))} />
                     <div className="um-file-main">
                       <strong>{f.name}</strong>
                       <div className="muted small">
-                        {sizeLabel(f.size)} · {f.rows ?? 0} Zeilen{f.detected ? ` · erkannt: ${f.detected}` : ''}
+                        {sizeLabel(f.size)} · {f.rows ?? 0} {tx("Zeilen")}{f.detected ? tx(" · erkannt: {v0}", { v0: (f.detected) }) : ''}
                       </div>
-                      {f.tables && f.tables.length > 0 && <div className="muted small um-cols">Spalten: {f.tables[0].header.slice(0, 8).join(', ')}{f.tables[0].columns > 8 ? ' …' : ''}</div>}
+                      {f.tables && f.tables.length > 0 && <div className="muted small um-cols">{tx("Spalten:")}{f.tables[0].header.slice(0, 8).join(', ')}{f.tables[0].columns > 8 ? ' …' : ''}</div>}
                     </div>
-                    <select aria-label={`Art von ${f.name}`} value={f.kind} onChange={(e) => void setKind(f, e.target.value)}>
+                    <select aria-label={tx("Art von {v0}", { v0: (f.name) })} value={f.kind} onChange={(e) => void setKind(f, e.target.value)}>
                       {fileKinds.map((k) => (
                         <option key={k.key} value={k.key}>
                           {k.label}
                         </option>
                       ))}
                     </select>
-                    <button className="btn small ghost" onClick={() => void remove(f)} aria-label={`${f.name} löschen`}>
-                      Löschen
-                    </button>
+                    <button className="btn small ghost" onClick={() => void remove(f)} aria-label={tx("{v0} löschen", { v0: (f.name) })}>
+                      {tx("Löschen")}</button>
                   </div>
                 ))}
               </div>
             )}
             <div className="um-actions">
               <button className="btn" disabled={!selected.length} onClick={onNext} data-tour="um-next-preview-file">
-                Weiter zur Vorschau
-              </button>
+                {tx("Weiter zur Vorschau")}</button>
             </div>
           </div>
           <div className="card um-howto">
-            <h3>Welche Dateien gehen?</h3>
+            <h3>{tx("Welche Dateien gehen?")}</h3>
             <ul>
               {src.exports.map((x) => (
                 <li key={x.key}>
@@ -212,12 +208,12 @@ export function UmzugConnect({
                 </li>
               ))}
             </ul>
-            <p className="muted small">Die Art einer Datei wird erkannt – stimmt sie nicht, wähle sie in der Liste um.</p>
+            <p className="muted small">{tx("Die Art einer Datei wird erkannt – stimmt sie nicht, wähle sie in der Liste um.")}</p>
           </div>
         </div>
       )}
       <details className="um-limits">
-        <summary>Was nicht mitkommt</summary>
+        <summary>{tx("Was nicht mitkommt")}</summary>
         <ul>
           {src.limits.map((l) => (
             <li key={l}>{l}</li>
