@@ -119,6 +119,7 @@ export interface AfterMessage {
 }
 
 export const DEFAULT_SMS_REMINDER = 'Erinnerung: {{calendar.name}} am {{appointment.start_text}}. Absagen/verschieben: {{appointment.manage_url}} – {{location.name}}';
+export const DEFAULT_SMS_REMINDER_EN = 'Reminder: {{calendar.name}} on {{appointment.start_text}}. Cancel or reschedule: {{appointment.manage_url}} – {{location.name}}';
 export const DEFAULT_FOLLOWUP = {
   subject: 'Danke für den Termin: {{calendar.name}}',
   body: 'Hallo {{contact.first_name|du}},\n\nvielen Dank für unseren Termin „{{calendar.name}}“ am {{appointment.start_text}}. Wenn du Fragen hast, antworte einfach auf diese Nachricht.\n\n{{location.name}}',

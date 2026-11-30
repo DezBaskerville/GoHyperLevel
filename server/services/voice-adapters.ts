@@ -58,7 +58,7 @@ export const deepgramAdapter: Adapter = {
     const base = baseOf(ctx.conn, DG_BASE);
     if (ctx.capability === 'audio_tts') {
       const text = ctx.input.prompt.slice(0, 2000);
-      const pick = [ctx.input.voice, ctx.model].find((x) => x && /^aura/i.test(x)) || 'aura-2-viktoria-de';
+      const pick = [ctx.input.voice, ctx.model].find((x) => x && /^aura/i.test(x)) || (langOf(ctx.input.language) === 'en' ? 'aura-2-thalia-en' : 'aura-2-viktoria-de');
       const r = await ctx.fetch(`${base}/v1/speak?model=${enc(pick)}&encoding=mp3`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json', accept: 'audio/mpeg' }, body: JSON.stringify({ text }), timeoutMs: 90_000, maxBytes: MB60 });
       ensureOk(r, 'Deepgram');
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: { amount: text.length, unit: 'Zeichen' } };
@@ -220,7 +220,7 @@ export const azureSpeechAdapter: Adapter = {
   capabilities: ['audio_tts', 'stt'],
   defaultBase: '',
   defaultAuth: 'header:ocp-apim-subscription-key',
-  models: { audio_tts: [{ id: 'de-DE-KatjaNeural', label: 'Katja (de-DE)' }], stt: [{ id: 'fast-transcription', label: 'Schnelle Transkription' }] },
+  models: { audio_tts: [{ id: 'de-DE-KatjaNeural', label: 'Katja (de-DE)' }, { id: 'en-US-JennyNeural', label: 'Jenny (en-US)' }], stt: [{ id: 'fast-transcription', label: 'Schnelle Transkription' }] },
   async voices(ctx) {
     const ep = azureEndpoints(ctx.conn.baseUrl ?? '');
     const r = await jsonCall(ctx.fetch, 'GET', ep.voices, authFor(ctx.conn, 'header:ocp-apim-subscription-key').headers, undefined, 20_000, 'Azure Speech');
@@ -233,7 +233,7 @@ export const azureSpeechAdapter: Adapter = {
     const { headers } = authFor(ctx.conn, 'header:ocp-apim-subscription-key');
     const ep = azureEndpoints(ctx.conn.baseUrl ?? '');
     if (ctx.capability === 'audio_tts') {
-      const voice = ctx.input.voice || 'de-DE-KatjaNeural';
+      const voice = ctx.input.voice || (langOf(ctx.input.language) === 'en' ? 'en-US-JennyNeural' : 'de-DE-KatjaNeural');
       const r = await ctx.fetch(ep.tts, { method: 'POST', headers: { ...headers, 'content-type': 'application/ssml+xml', 'x-microsoft-outputformat': 'audio-24khz-48kbitrate-mono-mp3', 'user-agent': 'HyperLevel' }, body: azureSsml(ctx.input.prompt, voice, ctx.input.speed, ctx.input.language), timeoutMs: 90_000, maxBytes: MB60 });
       ensureOk(r, 'Azure Speech');
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: { amount: ctx.input.prompt.length, unit: 'Zeichen' } };
@@ -287,7 +287,7 @@ export const googleSpeechAdapter: Adapter = {
   async submit(ctx): Promise<Step> {
     const { headers } = authFor(ctx.conn, 'header:x-goog-api-key');
     if (ctx.capability === 'audio_tts') {
-      const voice = ctx.input.voice || 'de-DE-Neural2-F';
+      const voice = ctx.input.voice || (langOf(ctx.input.language) === 'en' ? 'en-US-Neural2-F' : 'de-DE-Neural2-F');
       const languageCode = /^[a-z]{2,3}-[A-Z]{2}/.exec(voice)?.[0] ?? localeOf(ctx.input.language);
       const body = {
         input: { text: ctx.input.prompt },

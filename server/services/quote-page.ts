@@ -1,7 +1,7 @@
 import type { App } from '../core/app.js';
 import { jsonForScript, publicPage } from '../core/page.js';
 import { escapeHtml } from '../core/template.js';
-import { centsToMoney } from '../core/util.js';
+import { customerLocale, formatCents } from './customer-locale.js';
 import { contractHtml } from '../modules/contracts.js';
 import { contactName, getContact } from './contacts.js';
 import { deYmd, openCents, unitCode, UNITS } from './invoice-model.js';
@@ -73,8 +73,8 @@ const CSS = `
 
 const qtyText = (it: QuoteItem) => `${String(it.qty).replace('.', ',')}${it.unit ? ` ${UNITS[unitCode(it.unit)] ?? ''}` : ''}`;
 
-function rowsHtml(items: QuoteItem[], q: QuoteRow, selected: Selection, optionId = ''): string {
-  const money = (c: number) => centsToMoney(c, q.currency);
+function rowsHtml(items: QuoteItem[], q: QuoteRow, selected: Selection, optionId = '', locale = 'de-DE'): string {
+  const money = (c: number) => formatCents(c, q.currency, locale);
   const ticked = new Set(selected.optional_ids);
   const row = (it: QuoteItem) => {
     const a = lineAmounts(it);
@@ -89,8 +89,8 @@ function rowsHtml(items: QuoteItem[], q: QuoteRow, selected: Selection, optionId
 }
 
 /** The sums box and what is due at acceptance for a choice – also what the preview endpoint answers with. */
-export function totalsHtml(q: QuoteRow, sel: Selection): string {
-  const money = (c: number) => centsToMoney(c, q.currency);
+export function totalsHtml(q: QuoteRow, sel: Selection, locale = 'de-DE'): string {
+  const money = (c: number) => formatCents(c, q.currency, locale);
   const t = quoteTotals(q.doc, sel, q.tax_mode);
   const rows: string[] = [];
   if (t.discount_cents > 0) rows.push(`<div class="muted"><span>Positionen</span><span>${money(t.list_cents)}</span></div>`, `<div class="muted"><span>Rabatte</span><span>– ${money(t.discount_cents)}</span></div>`);
@@ -122,7 +122,8 @@ function frame(app: App, q: QuoteRow, inner: string, head = ''): string {
 const notice = (title: string, text: string, kind = '') => `<div class="q-card"><h1>${e(title)}</h1><p class="q-badge ${kind}">${e(kind === 'bad' ? 'Nicht mehr verfügbar' : 'Status')}</p><p class="q-text">${e(text)}</p></div>`;
 
 function acceptedPage(app: App, q: QuoteRow): string {
-  const money = (c: number) => centsToMoney(c, q.currency);
+  const locale = customerLocale(app.location(q.location_id)?.settings);
+  const money = (c: number) => formatCents(c, q.currency, locale);
   const contract = q.contract_id ? app.db.get<{ public_token: string }>('SELECT public_token FROM contracts WHERE id = ?', q.contract_id) : undefined;
   const inv = q.invoice_id ? loadInvoice(app, q.location_id, q.invoice_id) : undefined;
   const est = q.estimate_id ? loadInvoice(app, q.location_id, q.estimate_id) : undefined;
@@ -159,7 +160,8 @@ export function quoteHtml(app: App, q: QuoteRow): string {
 
   const sel = resolveSelection(q.doc);
   const contact = getContact(app, q.location_id, q.contact_id);
-  const money = (c: number) => centsToMoney(c, q.currency);
+  const locale = customerLocale(loc.settings);
+  const money = (c: number) => formatCents(c, q.currency, locale);
   const many = q.doc.options.length > 1;
   const options = many
     ? `<div class="q-card"><h2>Wählen Sie Ihre Variante</h2><div class="q-opts" role="radiogroup" aria-label="Variante">${q.doc.options
@@ -170,7 +172,7 @@ export function quoteHtml(app: App, q: QuoteRow): string {
         .join('')}</div></div>`
     : '';
   const tbl = (id: string, items: QuoteItem[], title = '') =>
-    items.length ? `${title ? `<div class="q-sec">${e(title)}</div>` : ''}<table class="q-tbl"><thead><tr><th>Position</th><th class="r hide-s">Menge</th><th class="r hide-s">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${rowsHtml(items, q, sel, id)}</tbody></table>` : '';
+    items.length ? `${title ? `<div class="q-sec">${e(title)}</div>` : ''}<table class="q-tbl"><thead><tr><th>Position</th><th class="r hide-s">Menge</th><th class="r hide-s">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${rowsHtml(items, q, sel, id, locale)}</tbody></table>` : '';
   const optionTabs = q.doc.options.map((o) => `<div class="q-tab${o.id === sel.option_id ? ' on' : ''}" data-tab="${e(o.id)}">${tbl(o.id, o.items, many ? o.name : '')}</div>`).join('');
 
   const body = `
@@ -185,7 +187,7 @@ ${options}
   <h2>Ihr Angebot</h2>
   ${tbl('', q.doc.items)}
   ${optionTabs}
-  <div id="q-totals">${totalsHtml(q, sel)}</div>
+  <div id="q-totals">${totalsHtml(q, sel, locale)}</div>
 </div>
 ${q.terms.trim() ? `<div class="q-card"><h2>Bedingungen</h2><div class="q-text">${contractHtml(q.terms)}</div></div>` : ''}
 <form id="q-form" class="q-card q-sign q-noprint" autocomplete="on">

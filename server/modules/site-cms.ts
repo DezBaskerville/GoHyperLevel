@@ -10,6 +10,7 @@ import { imgTag, siteBlocks, type Block, type BlockEnv } from '../services/site-
 import { cleanBlocks } from '../services/site-layout.js';
 import { renderPage } from '../services/site-render.js';
 import { pageUrl } from '../services/site-url.js';
+import { customerLocale, formatCents } from '../services/customer-locale.js';
 
 /**
  * CMS collections for websites: your own record types (team, projects, products, testimonials, FAQ, jobs …) with fields you define.
@@ -112,7 +113,7 @@ export const siteCmsModule: Module = {
 
     const collUrl = (f: any, c: Coll) => pageUrl(app, f, { slug: c.slug });
     const itemUrl = (f: any, c: Coll, it: Item) => `${collUrl(f, c)}/${it.slug}`;
-    const money = (cents: number, cur: string) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: String(cur || 'EUR').toUpperCase() }).format(cents / 100);
+    const money = (cents: number, cur: string, loc: string) => formatCents(cents, cur, customerLocale(app.location(loc)?.settings));
     /** Product field → name, price and buy link (only for products that can be bought). */
     const productOf = (loc: string) => (pid: string) => {
       if (!pid) return undefined;
@@ -120,7 +121,7 @@ export const siteCmsModule: Module = {
       const found = sb?.resolveProduct?.(pid);
       if (!found || found.p.location_id !== loc) return undefined;
       const { gross } = sb.grossOf(found.p);
-      return { name: String(found.p.name), price: money(gross, found.p.currency), url: `${app.baseUrl()}/buy/${encodeURIComponent(found.link?.slug || found.p.id)}` };
+      return { name: String(found.p.name), price: money(gross, found.p.currency, loc), url: `${app.baseUrl()}/buy/${encodeURIComponent(found.link?.slug || found.p.id)}` };
     };
     const viewOf = (f: any, c: Coll, it: Item): ItemView => ({ id: it.id, slug: it.slug, data: it.data, url: itemUrl(f, c, it), product: productOf(f.location_id) });
 

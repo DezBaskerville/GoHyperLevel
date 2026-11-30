@@ -11,7 +11,7 @@ $.on('nav',function(last){box.hidden=!last;if(last)ensure()});
 if(!$.go){box.hidden=false;ensure()}
 $.on('pre',function(){
   if(tok)return;
-  $.err.textContent=window.turnstile?'Bitte kurz die Sicherheitsprüfung abwarten.':'Die Sicherheitsprüfung konnte nicht geladen werden. Bitte die Seite neu laden.';
+  var M=CFG.m||{};$.err.textContent=window.turnstile?(M.captcha||'Bitte kurz die Sicherheitsprüfung abwarten.'):(M.captchaFail||'Die Sicherheitsprüfung konnte nicht geladen werden. Bitte die Seite neu laden.');
   ensure();return false});
 $.on('data',function(d){if(tok)d._ts=tok});
 $.on('fail',function(){if(widget!==null&&window.turnstile){try{window.turnstile.reset(widget);tok=''}catch(x){}}});

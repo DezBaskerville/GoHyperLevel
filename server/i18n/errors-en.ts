@@ -4790,7 +4790,7 @@ export const ERRORS_EN: Record<string, string> = {
   "enabled: true oder false": "enabled: true or false",
   "App-ID von Enable Banking: eine UUID (z. B. 1a2b3c4d-…)": "Enable Banking app ID: a UUID (e.g. 1a2b3c4d-…)",
   "Der Schlüssel ist zu lang": "The key is too long",
-  "Sprache: nur Deutsch (de-DE)": "Language: German only (de-DE)",
+  "Sprache: de-DE oder en-US": "Language: de-DE or en-US",
 };
 
 /** The English text of a German error message; unknown messages stay as they are. */

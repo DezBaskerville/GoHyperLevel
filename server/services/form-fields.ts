@@ -272,20 +272,21 @@ const deDate = (s: string) => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4
  * One visitor answer per field type → what is stored (a string or a list), or throws a German message. Empty answers are not passed here.
  * Files, signatures, payments and calculators are handled by the caller.
  */
-export function cleanAnswer(f: FormField, v: unknown): string | string[] {
+export function cleanAnswer(f: FormField, v: unknown, locale = 'de-DE'): string | string[] {
   const label = f.label || f.name;
+  const L = (de: string, en: string) => (locale === 'en-US' || locale === 'en' ? en : de);
   const one = (x: unknown) => String(Array.isArray(x) ? x[0] : x).trim();
   switch (f.type) {
     case 'email': {
       const s = one(v).slice(0, 320);
-      if (!EMAIL.test(s)) throw bad(`„${label}“: bitte eine gültige E-Mail-Adresse angeben`);
+      if (!EMAIL.test(s)) throw bad(L(`„${label}“: bitte eine gültige E-Mail-Adresse angeben`, `“${label}”: please enter a valid email address`));
       return s;
     }
     case 'number': {
       const n = Number(one(v).replace(',', '.'));
-      if (!Number.isFinite(n)) throw bad(`„${label}“: bitte eine Zahl angeben`);
-      if (f.min !== undefined && n < f.min) throw bad(`„${label}“: mindestens ${f.min}`);
-      if (f.max !== undefined && n > f.max) throw bad(`„${label}“: höchstens ${f.max}`);
+      if (!Number.isFinite(n)) throw bad(L(`„${label}“: bitte eine Zahl angeben`, `“${label}”: please enter a number`));
+      if (f.min !== undefined && n < f.min) throw bad(L(`„${label}“: mindestens ${f.min}`, `“${label}”: at least ${f.min}`));
+      if (f.max !== undefined && n > f.max) throw bad(L(`„${label}“: höchstens ${f.max}`, `“${label}”: at most ${f.max}`));
       return String(n);
     }
     case 'rating':
@@ -294,24 +295,24 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
       const lo = f.type === 'rating' ? 1 : f.min ?? (f.type === 'nps' ? 0 : 1);
       const hi = f.type === 'rating' ? f.max ?? 5 : f.max ?? 10;
       const n = Number(one(v));
-      if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`„${label}“: bitte einen Wert von ${lo} bis ${hi} wählen`);
-      if (f.type === 'scale' && f.step && f.step > 1 && (n - lo) % f.step !== 0) throw bad(`„${label}“: ungültiger Wert`);
+      if (!Number.isInteger(n) || n < lo || n > hi) throw bad(L(`„${label}“: bitte einen Wert von ${lo} bis ${hi} wählen`, `“${label}”: please choose a value from ${lo} to ${hi}`));
+      if (f.type === 'scale' && f.step && f.step > 1 && (n - lo) % f.step !== 0) throw bad(L(`„${label}“: ungültiger Wert`, `“${label}”: invalid value`));
       return String(n);
     }
     case 'date': {
       const s = one(v);
-      if (!validDate(s)) throw bad(`„${label}“: bitte ein Datum angeben`);
+      if (!validDate(s)) throw bad(L(`„${label}“: bitte ein Datum angeben`, `“${label}”: please enter a date`));
       return s;
     }
     case 'date_range': {
       const m = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(one(v));
-      if (!m || !validDate(m[1]) || !validDate(m[2]) || m[1] > m[2]) throw bad(`„${label}“: bitte einen Zeitraum angeben (Von vor Bis)`);
+      if (!m || !validDate(m[1]) || !validDate(m[2]) || m[1] > m[2]) throw bad(L(`„${label}“: bitte einen Zeitraum angeben (Von vor Bis)`, `“${label}”: please enter a date range (from before to)`));
       return `${deDate(m[1])} – ${deDate(m[2])}`;
     }
     case 'ranking': {
       const list = (Array.isArray(v) ? v : [v]).map((x) => String(x).trim());
       const opts = f.options ?? [];
-      if (list.length !== opts.length || new Set(list).size !== list.length || !list.every((x) => opts.includes(x))) throw bad(`„${label}“: bitte alle Punkte in eine Reihenfolge bringen`);
+      if (list.length !== opts.length || new Set(list).size !== list.length || !list.every((x) => opts.includes(x))) throw bad(L(`„${label}“: bitte alle Punkte in eine Reihenfolge bringen`, `“${label}”: please rank every item`));
       return list;
     }
     case 'picture_choice':
@@ -320,7 +321,7 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
       const list = (Array.isArray(v) ? v : [v]).map((x) => String(x).trim()).filter(Boolean);
       const multi = f.type === 'picture_choice' && f.multiple;
       if (f.type === 'picture_choice') {
-        if (!list.length || (!multi && list.length > 1) || !list.every((x) => (f.options ?? []).includes(x))) throw bad(`„${label}“: bitte eine Auswahl treffen`);
+        if (!list.length || (!multi && list.length > 1) || !list.every((x) => (f.options ?? []).includes(x))) throw bad(L(`„${label}“: bitte eine Auswahl treffen`, `“${label}”: please make a choice`));
         return multi ? list : list[0];
       }
       return list.length > 1 ? list.map((x) => x.slice(0, 1000)) : String(list[0] ?? '').slice(0, 10000);

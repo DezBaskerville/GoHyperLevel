@@ -370,4 +370,9 @@ export default {
   'Mit Microsoft (Outlook) verbinden': 'Connect with Microsoft (Outlook)',
   // accessibility: names of controls without a visible label
   Feldtyp: 'Field type',
+  'Sprache für Kunden': 'Language for customers',
+  'Öffentliche Formulare, Buchungen und Beträge. Gespeicherte Texte, die du selbst geschrieben hast, bleiben.': 'Public forms, bookings and amounts. Text you wrote yourself stays as stored.',
+  'Deutsch (Deutschland)': 'German (Germany)',
+  'Währung': 'Currency',
+  'Nur die Anzeige. Rechnungen und Preise bleiben in der Währung, in der sie gespeichert sind.': 'Display only. Invoices and prices stay in the currency they were saved in.',
 } satisfies Catalog;

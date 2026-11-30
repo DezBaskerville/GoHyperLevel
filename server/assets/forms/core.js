@@ -25,17 +25,17 @@ function raw(){
 $.raw=raw;
 
 function check(q,r){
-  var t=q.getAttribute('data-type');
+  var t=q.getAttribute('data-type'),M=CFG.m||{};
   if(q.hidden||t==='heading')return'';
   var v=r[q.getAttribute('data-name')];
-  if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?'Bitte ausfüllen.':'';
-  if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return'Bitte eine gültige E-Mail-Adresse angeben.';
+  if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?(M.required||'Bitte ausfüllen.'):'';
+  if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return M.email||'Bitte eine gültige E-Mail-Adresse angeben.';
   if(t==='number'){
     var n=Number(String(v).replace(',','.'));
-    if(!isFinite(n))return'Bitte eine Zahl angeben.';
+    if(!isFinite(n))return M.number||'Bitte eine Zahl angeben.';
     var lo=q.getAttribute('data-min'),hi=q.getAttribute('data-max');
-    if(lo!==null&&n<Number(lo))return'Mindestens '+lo+'.';
-    if(hi!==null&&n>Number(hi))return'Höchstens '+hi+'.'}
+    if(lo!==null&&n<Number(lo))return(M.min||'Mindestens ')+lo+'.';
+    if(hi!==null&&n>Number(hi))return(M.max||'Höchstens ')+hi+'.'}
   return''}
 function clearErr(q){q.removeAttribute('data-bad');var e=q.querySelector('.pf-err');if(e)e.textContent=''}
 $.clearErr=clearErr;

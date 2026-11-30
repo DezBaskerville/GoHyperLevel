@@ -5,7 +5,8 @@ import { parseJson, parseRows } from '../core/db.js';
 import { HttpError, bad, html, notFound, str } from '../core/http.js';
 import { messagePage, publicPage } from '../core/page.js';
 import { escapeHtml } from '../core/template.js';
-import { centsToMoney, id, now } from '../core/util.js';
+import { id, now } from '../core/util.js';
+import { customerCurrency, customerLocale, formatCents, say } from '../services/customer-locale.js';
 import { contentMatches, extFor } from '../core/files.js';
 import { CONTACT_FIELDS, logActivity, upsertContact } from '../services/contacts.js';
 import { checkContactFields, isProtectedContactKey } from './form-mapping.js';
@@ -51,7 +52,9 @@ function runtimeOf(app: App, f: { id?: string; location_id: string; fields: Form
     const found = app.services.stripeBuy?.resolveProduct(pay.product_id);
     if (found && found.p.location_id === f.location_id) {
       const gross = app.services.stripeBuy.grossOf(found.p).gross as number;
-      rt.products = { [pay.product_id!]: { name: found.p.name, price: `${centsToMoney(gross, found.p.currency)}${found.p.recurring === 'month' ? ' / Monat' : found.p.recurring === 'year' ? ' / Jahr' : ''}` } };
+      const loc = customerLocale(app.location(f.location_id)?.settings);
+      const per = found.p.recurring === 'month' ? say(loc, ' / Monat', ' / month') : found.p.recurring === 'year' ? say(loc, ' / Jahr', ' / year') : '';
+      rt.products = { [pay.product_id!]: { name: found.p.name, price: `${formatCents(gross, found.p.currency, loc)}${per}` } };
     }
   }
   return rt;
@@ -60,7 +63,12 @@ function runtimeOf(app: App, f: { id?: string; location_id: string; fields: Form
 export function getForm(app: App, formId: string) {
   const f: any = parseJson(app.db.get('SELECT * FROM forms WHERE id = ?', formId), ['fields', 'settings']);
   // Not part of the stored form (and not serialised): captcha key and product, for the page renderer.
-  if (f) Object.defineProperty(f, 'runtime', { value: runtimeOf(app, f), enumerable: false, writable: true, configurable: true });
+  if (f) {
+    const settings = app.location(f.location_id)?.settings;
+    f.publicLocale = customerLocale(settings);
+    f.publicCurrency = customerCurrency(settings);
+    Object.defineProperty(f, 'runtime', { value: runtimeOf(app, f), enumerable: false, writable: true, configurable: true });
+  }
   return f;
 }
 
@@ -132,11 +140,11 @@ export function planSubmission(form: any, raw: Record<string, any>): Plan {
     }
     const v = raw[f.name];
     if (isEmpty(v)) {
-      if (f.required && f.type !== 'hidden') throw bad(`Bitte „${f.label}“ ausfüllen`);
+      if (f.required && f.type !== 'hidden') throw bad(say(form.publicLocale, `Bitte „${f.label}“ ausfüllen`, `Please fill in “${f.label}”`));
       continue;
     }
     if (f.type === 'file' || f.type === 'signature' || f.type === 'hidden') continue;
-    cleaned.set(f.id, cleanAnswer(f, v));
+    cleaned.set(f.id, cleanAnswer(f, v, form.publicLocale));
   }
   const { values, calculators } = computeValues(reached, s, raw);
   return { form, raw, reached, cleaned, values, calculators, ending: pickEnding(s.endings, values), pay };
@@ -166,7 +174,7 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
   for (const f of reached) {
     if (['heading', 'page_break', 'payment'].includes(f.type)) continue;
     if (f.type === 'calculator') {
-      answers[label(f)] = formatValue(calculators[f.id] ?? 0, f.format);
+      answers[label(f)] = formatValue(calculators[f.id] ?? 0, f.format, { locale: form.publicLocale, currency: form.publicCurrency });
       continue;
     }
     const v = raw[f.name];
@@ -202,7 +210,7 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
     if (found && found.p.location_id === form.location_id) {
       const gross = app.services.stripeBuy.grossOf(found.p).gross as number;
       payment = { status: 'pending', product_id: found.p.id, product: found.p.name, amount_cents: gross, currency: found.p.currency };
-      answers[label(pay)] = `${found.p.name} – ${centsToMoney(gross, found.p.currency)} (Zahlung offen)`;
+      answers[label(pay)] = `${found.p.name} – ${formatCents(gross, found.p.currency, form.publicLocale)} ${say(form.publicLocale, '(Zahlung offen)', '(payment due)')}`;
     } else answers[label(pay)] = 'Zahlung nicht eingerichtet';
   }
   let contactId: string | null = null;

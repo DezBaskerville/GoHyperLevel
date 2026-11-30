@@ -1,4 +1,5 @@
 import { escapeHtml } from '../core/template.js';
+import { customerCurrency, customerLocale, say } from './customer-locale.js';
 import type { FormField } from './form-fields.js';
 import { buildScreens, clientSpec, leanSpec, type FormMode } from './form-logic.js';
 import { formScript, formStyle, planRuntime } from './form-runtime.js';
@@ -25,7 +26,7 @@ export const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api
 /** The letter before an option (keyboard shortcut): only the one-at-a-time layout shows and uses it. */
 const KEY = (i: number, tf: boolean) => (tf ? `<span class="pf-key" aria-hidden="true">${i < 26 ? String.fromCharCode(65 + i) : ''}</span>` : '');
 
-function control(f: FormField, rt: FormRuntime, tf: boolean): string {
+function control(f: FormField, rt: FormRuntime, tf: boolean, locale: string): string {
   const nm = escapeHtml(f.name);
   const id = escapeHtml(f.id);
   const ph = f.placeholder ? ` placeholder="${escapeHtml(f.placeholder)}"` : '';
@@ -37,7 +38,7 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
     case 'textarea':
       return `<textarea id="${id}" name="${nm}"${req}${ph}></textarea>`;
     case 'select':
-      return `<select id="${id}" name="${nm}"${req}><option value="">Bitte wählen…</option>${opts.map((o) => `<option>${escapeHtml(o)}</option>`).join('')}</select>`;
+      return `<select id="${id}" name="${nm}"${req}><option value="">${escapeHtml(say(locale, 'Bitte wählen…', 'Please choose…'))}</option>${opts.map((o) => `<option>${escapeHtml(o)}</option>`).join('')}</select>`;
     case 'radio':
       return `<div class="pf-opts" role="radiogroup" aria-labelledby="L_${id}">${opts.map((o, i) => `<label class="pf-opt"><input type="radio" name="${nm}" value="${escapeHtml(o)}">${KEY(i, tf)}<span>${escapeHtml(o)}</span></label>`).join('')}</div>`;
     case 'checkbox':
@@ -47,16 +48,16 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
     case 'consent':
       return `<label class="pf-opt"><input type="checkbox" name="${nm}" value="ja"><span>${escapeHtml(f.label)}</span></label>`;
     case 'file':
-      return `<input id="${id}" type="file" name="${nm}" accept="${escapeHtml(f.placeholder || 'image/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv')}"><small class="pf-muted">max. 5 MB</small>`;
+      return `<input id="${id}" type="file" name="${nm}" accept="${escapeHtml(f.placeholder || 'image/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv')}"><small class="pf-muted">${escapeHtml(say(locale, 'max. 5 MB', 'max. 5 MB'))}</small>`;
     case 'rating': {
       const max = f.max ?? 5;
-      return `<div class="pf-stars" role="radiogroup" aria-labelledby="L_${id}">${Array.from({ length: max }, (_v, i) => `<button type="button" role="radio" aria-checked="false" data-v="${i + 1}" aria-label="${i + 1} von ${max} Sternen">★</button>`).join('')}</div><input type="hidden" name="${nm}" value="">`;
+      return `<div class="pf-stars" role="radiogroup" aria-labelledby="L_${id}">${Array.from({ length: max }, (_v, i) => `<button type="button" role="radio" aria-checked="false" data-v="${i + 1}" aria-label="${escapeHtml(say(locale, `${i + 1} von ${max} Sternen`, `${i + 1} of ${max} stars`))}">★</button>`).join('')}</div><input type="hidden" name="${nm}" value="">`;
     }
     case 'nps':
     case 'scale': {
       const lo = f.min ?? (f.type === 'nps' ? 0 : 1);
       const hi = f.max ?? 10;
-      const ends = f.labels ? `<div class="pf-ends"><span>${escapeHtml(f.labels[0])}</span><span>${escapeHtml(f.labels[1])}</span></div>` : f.type === 'nps' ? '<div class="pf-ends"><span>Sehr unwahrscheinlich</span><span>Sehr wahrscheinlich</span></div>' : '';
+      const ends = f.labels ? `<div class="pf-ends"><span>${escapeHtml(f.labels[0])}</span><span>${escapeHtml(f.labels[1])}</span></div>` : f.type === 'nps' ? `<div class="pf-ends"><span>${escapeHtml(say(locale, 'Sehr unwahrscheinlich', 'Not at all likely'))}</span><span>${escapeHtml(say(locale, 'Sehr wahrscheinlich', 'Extremely likely'))}</span></div>` : '';
       if (f.type === 'scale' && f.style === 'slider')
         return `<div class="pf-slider"><input type="range" min="${lo}" max="${hi}" step="${f.step ?? 1}" value="${Math.round((lo + hi) / 2)}" aria-labelledby="L_${id}" data-slider><output class="pf-out" aria-hidden="true">–</output></div>${ends}<input type="hidden" name="${nm}" value="">`;
       const step = f.type === 'scale' ? f.step ?? 1 : 1;
@@ -65,11 +66,11 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
       return `<div class="pf-scale" role="radiogroup" aria-labelledby="L_${id}">${vals.map((v) => `<button type="button" role="radio" aria-checked="false" data-v="${v}">${v}</button>`).join('')}</div>${ends}<input type="hidden" name="${nm}" value="">`;
     }
     case 'signature':
-      return `<div class="pf-sig"><canvas aria-label="Unterschrift – mit Finger oder Maus zeichnen" role="img"></canvas><button type="button" class="pf-clear">Löschen</button></div><input type="hidden" name="${nm}" value="">`;
+      return `<div class="pf-sig"><canvas aria-label="${escapeHtml(say(locale, 'Unterschrift – mit Finger oder Maus zeichnen', 'Signature – draw with a finger or mouse'))}" role="img"></canvas><button type="button" class="pf-clear">${escapeHtml(say(locale, 'Löschen', 'Clear'))}</button></div><input type="hidden" name="${nm}" value="">`;
     case 'date_range':
-      return `<div class="pf-range"><label>Von<input type="date" data-from aria-label="Von"></label><label>Bis<input type="date" data-to aria-label="Bis"></label></div><input type="hidden" name="${nm}" value="">`;
+      return `<div class="pf-range"><label>${escapeHtml(say(locale, 'Von', 'From'))}<input type="date" data-from aria-label="${escapeHtml(say(locale, 'Von', 'From'))}"></label><label>${escapeHtml(say(locale, 'Bis', 'To'))}<input type="date" data-to aria-label="${escapeHtml(say(locale, 'Bis', 'To'))}"></label></div><input type="hidden" name="${nm}" value="">`;
     case 'ranking':
-      return `<p class="pf-muted pf-small">Bringe die Punkte mit den Pfeilen in deine Reihenfolge (oben = am wichtigsten).</p><ol class="pf-rank" aria-labelledby="L_${id}">${opts.map((o) => `<li data-v="${escapeHtml(o)}"><span class="pf-rk">${escapeHtml(o)}</span><button type="button" data-up aria-label="${escapeHtml(o)} nach oben">↑</button><button type="button" data-down aria-label="${escapeHtml(o)} nach unten">↓</button></li>`).join('')}</ol><div class="pf-rank-in"></div>`;
+      return `<p class="pf-muted pf-small">${escapeHtml(say(locale, 'Bringe die Punkte mit den Pfeilen in deine Reihenfolge (oben = am wichtigsten).', 'Use the arrows to put these in your order (top = most important).'))}</p><ol class="pf-rank" aria-labelledby="L_${id}">${opts.map((o) => `<li data-v="${escapeHtml(o)}"><span class="pf-rk">${escapeHtml(o)}</span><button type="button" data-up aria-label="${escapeHtml(say(locale, `${o} nach oben`, `Move ${o} up`))}">↑</button><button type="button" data-down aria-label="${escapeHtml(say(locale, `${o} nach unten`, `Move ${o} down`))}">↓</button></li>`).join('')}</ol><div class="pf-rank-in"></div>`;
     case 'picture_choice':
       return `<div class="pf-pics" role="${f.multiple ? 'group' : 'radiogroup'}" aria-labelledby="L_${id}">${opts
         .map((o, i) => {
@@ -80,8 +81,8 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
     case 'payment': {
       const p = f.product_id ? rt.products?.[f.product_id] : undefined;
       return p
-        ? `<div class="pf-pay"><strong>${escapeHtml(p.name)}</strong><span class="pf-price">${escapeHtml(p.price)}</span><small class="pf-muted">Nach dem Absenden geht es weiter zur sicheren Zahlung über Stripe.</small></div>`
-        : '<div class="pf-pay"><small class="pf-muted">Die Zahlung ist gerade nicht eingerichtet.</small></div>';
+        ? `<div class="pf-pay"><strong>${escapeHtml(p.name)}</strong><span class="pf-price">${escapeHtml(p.price)}</span><small class="pf-muted">${escapeHtml(say(locale, 'Nach dem Absenden geht es weiter zur sicheren Zahlung über Stripe.', 'After you submit, you continue to secure payment with Stripe.'))}</small></div>`
+        : `<div class="pf-pay"><small class="pf-muted">${escapeHtml(say(locale, 'Die Zahlung ist gerade nicht eingerichtet.', 'Payment is not set up right now.'))}</small></div>`;
     }
     case 'calculator':
       return `<output class="pf-calc" aria-live="polite"><span class="pf-calc-v">0</span></output><input type="hidden" name="${nm}" value="">`;
@@ -94,10 +95,10 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
   }
 }
 
-function question(f: FormField, rt: FormRuntime, tf: boolean): string {
+function question(f: FormField, rt: FormRuntime, tf: boolean, locale: string): string {
   const id = escapeHtml(f.id);
   if (f.type === 'heading') return `<div class="pf-q pf-heading" data-id="${id}" data-name="${escapeHtml(f.name)}" data-type="heading"><h2>${escapeHtml(f.label)}</h2></div>`;
-  if (f.type === 'hidden') return `<div class="pf-q" data-id="${id}" data-name="${escapeHtml(f.name)}" data-type="hidden">${control(f, rt, tf)}</div>`;
+  if (f.type === 'hidden') return `<div class="pf-q" data-id="${id}" data-name="${escapeHtml(f.name)}" data-type="hidden">${control(f, rt, tf, locale)}</div>`;
   const needsLabel = !(f.type === 'consent' || (f.type === 'checkbox' && !(f.options ?? []).length));
   // Fields with their own input get a real <label for>; groups of buttons are labelled by a heading-like element.
   const tag = ['select', 'textarea', 'file', 'text', 'email', 'phone', 'date', 'number'].includes(f.type) ? 'label' : 'div';
@@ -105,13 +106,22 @@ function question(f: FormField, rt: FormRuntime, tf: boolean): string {
   const attrs = [`data-id="${id}"`, `data-name="${escapeHtml(f.name)}"`, `data-type="${f.type}"`, f.required ? 'data-req="1"' : '', f.min !== undefined && f.type === 'number' ? `data-min="${f.min}"` : '', f.max !== undefined && f.type === 'number' ? `data-max="${f.max}"` : '', f.type === 'calculator' ? `data-fmt="${f.format ?? 'number'}"` : '', f.show_if ? `data-show="${escapeHtml(JSON.stringify(f.show_if))}"` : '']
     .filter(Boolean)
     .join(' ');
-  return `<div class="pf-q" ${attrs}>${label}${f.hint ? `<div class="pf-hint-text">${escapeHtml(f.hint)}</div>` : ''}${control(f, rt, tf)}<div class="pf-err" role="alert"></div></div>`;
+  return `<div class="pf-q" ${attrs}>${label}${f.hint ? `<div class="pf-hint-text">${escapeHtml(f.hint)}</div>` : ''}${control(f, rt, tf, locale)}<div class="pf-err" role="alert"></div></div>`;
 }
 
 export interface RenderOptions {
   /** The form is the whole page (/f/<id>): the first question takes the focus, the screen is full height. */
   standalone?: boolean;
+  /** Location locale (de-DE or en-US). Missing stays German. */
+  locale?: string;
+  /** Location currency. Missing stays EUR and does not rewrite stored prices. */
+  currency?: string;
 }
+
+const THANK_DE = 'Danke! Wir melden uns in Kürze.';
+const THANK_EN = 'Thank you! We will be in touch shortly.';
+const SUBMIT_DE = 'Absenden';
+const SUBMIT_EN = 'Submit';
 
 /** The form as an HTML fragment (used on its own page and inside funnel pages). */
 export function renderForm(form: any, opts: RenderOptions = {}): string {
@@ -124,38 +134,58 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
   const screens = buildScreens(fields, mode);
   const rid = `pfr_${form.id}`;
   const fid = `pf_${form.id}`;
+  const locale = customerLocale({ locale: opts.locale ?? form.publicLocale });
+  const currency = customerCurrency({ currency: opts.currency ?? form.publicCurrency });
+  const en = locale === 'en-US';
   const showProgress = s.show_progress !== false && (tf || screens.length > 1);
   const danger = luminance(theme.card) < 0.4 ? '#fca5a5' : '#b91c1c';
-  const submitText = String(s.submit_text || 'Absenden');
+  const rawSubmit = String(s.submit_text || '');
+  const submitText = !rawSubmit || rawSubmit === SUBMIT_DE || rawSubmit === SUBMIT_EN ? say(locale, SUBMIT_DE, SUBMIT_EN) : rawSubmit;
   const welcome = s.welcome && (s.welcome.title || s.welcome.text) ? s.welcome : null;
   const plan = planRuntime({ fields, settings: s, mode, screens: screens.length, welcome: !!welcome, progress: showProgress, standalone: !!opts.standalone, captcha: !!rt.captcha?.site_key, partial: !!rt.partial });
   const multi = plan.js.includes('nav');
+  const msg = {
+    required: say(locale, 'Bitte ausfüllen.', 'Please fill this in.'),
+    email: say(locale, 'Bitte eine gültige E-Mail-Adresse angeben.', 'Please enter a valid email address.'),
+    number: say(locale, 'Bitte eine Zahl angeben.', 'Please enter a number.'),
+    min: say(locale, 'Mindestens ', 'At least '),
+    max: say(locale, 'Höchstens ', 'At most '),
+    captcha: say(locale, 'Bitte kurz die Sicherheitsprüfung abwarten.', 'Please wait a moment for the security check.'),
+    captchaFail: say(locale, 'Die Sicherheitsprüfung konnte nicht geladen werden. Bitte die Seite neu laden.', 'The security check could not be loaded. Please reload the page.'),
+  };
   // only what the parts read: defaults are left out
   const cfg = {
     id: form.id,
+    locale,
+    currency,
+    m: msg,
     ...(tf ? { tf: true, ...(s.auto_advance !== false ? { auto: true } : {}), ...(opts.standalone ? { standalone: true } : {}) } : {}),
     ...(s.redirect_url ? { redirect: s.redirect_url } : {}),
-    ...(multi && submitText !== 'Absenden' ? { submit: submitText } : {}),
+    ...(multi && submitText !== say(locale, SUBMIT_DE, SUBMIT_EN) ? { submit: submitText } : { submit: submitText }),
     ...(rt.captcha?.site_key ? { ts: rt.captcha.site_key } : {}),
   };
   const spec = plan.rules ? leanSpec(clientSpec(fields, s, mode), plan.formulas) : null;
+  const nextLabel = say(locale, 'Weiter', 'Next');
+  const backLabel = say(locale, 'Zurück', 'Back');
   // a form with one screen needs no "back" and says what the button does from the start
-  const next = multi ? (tf ? 'OK' : 'Weiter') : submitText;
+  const next = multi ? (tf ? 'OK' : nextLabel) : submitText;
+  const thank = !s.thank_you || s.thank_you === THANK_DE || s.thank_you === THANK_EN ? say(locale, THANK_DE, THANK_EN) : s.thank_you;
+  const startLabel = !welcome?.button || welcome.button === 'Los geht’s' || welcome.button === "Let's go" ? say(locale, 'Los geht’s', "Let's go") : welcome.button;
   return `
-<div id="${rid}" class="pf pf-${tf ? 'tf' : 'classic'}${opts.standalone ? ' pf-standalone' : ''}" style="${escapeHtml(themeVars(theme))};--pf-danger:${danger}">
+<div id="${rid}" class="pf pf-${tf ? 'tf' : 'classic'}${opts.standalone ? ' pf-standalone' : ''}" style="${escapeHtml(themeVars(theme))};--pf-danger:${danger}" lang="${en ? 'en' : 'de'}">
 <style>${formStyle(plan)}</style>
 <div class="pf-inner">
-${showProgress ? '<div class="pf-progress" role="progressbar" aria-label="Fortschritt"><div class="pf-bar"><i></i></div><span class="pf-count"></span></div>' : ''}
-${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${welcome.text ? `<p>${escapeHtml(welcome.text)}</p>` : ''}<button type="button" class="pf-start">${escapeHtml(welcome.button || 'Los geht’s')}</button></section>` : ''}
+${showProgress ? `<div class="pf-progress" role="progressbar" aria-label="${escapeHtml(say(locale, 'Fortschritt', 'Progress'))}"><div class="pf-bar"><i></i></div><span class="pf-count"></span></div>` : ''}
+${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${welcome.text ? `<p>${escapeHtml(welcome.text)}</p>` : ''}<button type="button" class="pf-start">${escapeHtml(startLabel)}</button></section>` : ''}
 <form id="${fid}" class="pghl-form" novalidate>
-  <div class="pf-stack">${screens.map((sc, i) => `<section class="pghl-step" data-step="${i}" data-state="${i ? 'after' : 'active'}">${sc.fields.map((f) => question(f, rt, tf)).join('\n')}</section>`).join('\n')}</div>
+  <div class="pf-stack">${screens.map((sc, i) => `<section class="pghl-step" data-step="${i}" data-state="${i ? 'after' : 'active'}">${sc.fields.map((f) => question(f, rt, tf, locale)).join('\n')}</section>`).join('\n')}</div>
   <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
   ${rt.captcha?.site_key ? '<div class="pf-captcha" hidden></div>' : ''}
-  <div class="pf-nav">${multi ? '<button type="button" class="pf-back" hidden>Zurück</button>' : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? '<span class="pf-hintkey">Drücke <kbd>Enter ↵</kbd></span>' : ''}</div>
+  <div class="pf-nav">${multi ? `<button type="button" class="pf-back" hidden>${escapeHtml(backLabel)}</button>` : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? `<span class="pf-hintkey">${escapeHtml(say(locale, 'Drücke', 'Press'))} <kbd>Enter ↵</kbd></span>` : ''}</div>
   <div class="error" data-err role="alert"></div>
 </form>
-<div id="${fid}_done" class="pf-done" hidden>${escapeHtml(s.thank_you || 'Danke! Wir melden uns in Kürze.')}</div>
-<noscript><p class="error">Bitte JavaScript einschalten, um das Formular abzusenden.</p></noscript>
+<div id="${fid}_done" class="pf-done" hidden>${escapeHtml(thank)}</div>
+<noscript><p class="error">${escapeHtml(say(locale, 'Bitte JavaScript einschalten, um das Formular abzusenden.', 'Please turn on JavaScript to submit the form.'))}</p></noscript>
 </div>
 </div>
 ${rt.captcha?.site_key ? `<script src="${TURNSTILE_SRC}" async defer data-category="necessary"></script>` : ''}
