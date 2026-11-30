@@ -211,4 +211,10 @@ export default {
   'Demo öffnen': 'Open demo',
   'Felder ausfüllen': 'Fill in the fields',
   'Version dieser Installation': 'Version of this installation',
+  // Learn link (tour/learn.tsx) on page headers
+  Lernen: 'Learn',
+  'Tour starten': 'Start tour',
+  'Geführte Tour starten': 'Start guided tour',
+  'Academy starten': 'Start academy',
+  'Geführte Tour zu diesem Bereich – direkt in der echten Oberfläche': 'Guided tour of this area, in the real product',
 } satisfies Catalog;

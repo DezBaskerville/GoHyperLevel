@@ -1,5 +1,6 @@
 import { use, useSyncExternalStore } from 'react';
 import { CATALOGS, LOCALES, SOURCE_LOCALE, type Catalog, type Locale, type Namespace, type PluralForms } from './registry';
+import { SEEDED_RECORD_NAMES } from './seed-names';
 
 /**
  * The language layer of the app – no library, about 1.5 KB gzip in the first download (docs/translating.md):
@@ -140,6 +141,19 @@ const pluralRule = (l: Locale) => rules.get(l) ?? rules.set(l, new Intl.PluralRu
 function translate(l: Locale, ns: Namespace, text: string, vars?: Vars): string {
   const hit = lookup(l, ns, text);
   return interpolate(hit === undefined ? text : typeof hit === 'string' ? hit : hit.other, vars);
+}
+
+const SEEDED = new Set<string>(SEEDED_RECORD_NAMES);
+
+/**
+ * A seeded demo or template name in the active language (Practice company, the HQ template, …).
+ * Any other name is returned as stored. This never writes the translated name back.
+ */
+export function displayName(name: string | null | undefined): string {
+  if (!name) return '';
+  if (current === SOURCE_LOCALE || !SEEDED.has(name)) return name;
+  const hit = lookup(current, 'core', name);
+  return typeof hit === 'string' ? hit : name;
 }
 
 function plural(l: Locale, ns: Namespace, n: number, forms: PluralForms, vars?: Vars): string {

@@ -3,7 +3,7 @@ import { ChevronsUpDown, ExternalLink, Search as SearchIcon } from 'lucide-react
 import { api } from './api';
 import { Icon, type IconName } from './icons';
 import { useSession, type Session } from './session';
-import { useT } from './i18n';
+import { displayName, useT } from './i18n';
 import { navigate, useRoute } from './ui';
 import { Later, lazyPages, whenIdle } from './lazy';
 
@@ -174,7 +174,7 @@ export function ProjectSwitcher() {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number; width: number }>();
   const cur = projects.find((p) => p.id === session.locationId) ?? { id: session.locationId, name: session.locations.find((l) => l.id === session.locationId)?.name ?? '–', status: '', claude_sessions: [] };
-  const list = sortProjects(projects).filter((p) => (archived || p.status !== 'archiviert' || p.id === session.locationId) && matches(q, p.name, p.tagline));
+  const list = sortProjects(projects).filter((p) => (archived || p.status !== 'archiviert' || p.id === session.locationId) && matches(q, p.name, displayName(p.name), p.tagline));
   const btn = useRef<HTMLButtonElement>(null);
   // Closing with the keyboard (Esc, Enter on a project) gives the focus back to the switcher button.
   const close = (refocus = true) => (setShow(false), setQ(''), refocus && btn.current?.focus());
@@ -200,10 +200,10 @@ export function ProjectSwitcher() {
         aria-expanded={show}
         aria-haspopup="listbox"
         aria-label={t('Projekt wechseln')}
-        title={cur.name}
+        title={displayName(cur.name)}
       >
         <StatusDot status={cur.status} />
-        <span className="switcher-name">{cur.name}</span>
+        <span className="switcher-name">{displayName(cur.name)}</span>
         <ChevronsUpDown size={15} className="ico" />
       </button>
       {show && (
@@ -228,7 +228,7 @@ export function ProjectSwitcher() {
               <div key={p.id} id={`switcher-opt-${i}`} role="option" aria-selected={i === keys.sel} className={`switcher-row${i === keys.sel ? ' sel' : ''}${p.id === session.locationId ? ' cur' : ''}`} onMouseEnter={() => keys.setSel(i)} onClick={() => pick(i)}>
                 <StatusDot status={p.status} />
                 <span className="grow">
-                  {p.name}
+                  {displayName(p.name)}
                   {p.stats && (
                     <small>
                       {t('{deals} Deals · {tasks} Aufgaben', { deals: p.stats.open_opportunities, tasks: p.stats.open_tasks })}

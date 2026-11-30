@@ -36,12 +36,12 @@ export const SOURCE_LOCALE = 'de' satisfies Locale;
 export const NAMESPACES = {
   // + the "Aufs Canvas" button of record pages and editors (contact, company, deal pipeline, ticket, workflow), the
   // opened/clicked note of e-mails (contact timeline, inbox, campaigns) and the sortable tiles (sortable/Sortable.tsx)
-  core: { complete: true, files: ['ui.tsx', 'api.ts', 'boot.tsx', 'lazy.tsx', 'i18n/LanguageMenu.tsx', 'canvas/pin.tsx', 'pages/MailEngagement.tsx', 'QrCode.tsx', 'qr.ts', 'charts/core.tsx', 'charts/BarChart.tsx', 'charts/LineChart.tsx', 'charts/Shapes.tsx', 'charts/ReportView.tsx', 'referrals.tsx', 'pages/ContentKit.tsx', 'sortable/Sortable.tsx'] },
+  core: { complete: true, files: ['ui.tsx', 'api.ts', 'boot.tsx', 'lazy.tsx', 'i18n/LanguageMenu.tsx', 'i18n/seed-names.ts', 'canvas/pin.tsx', 'pages/MailEngagement.tsx', 'QrCode.tsx', 'qr.ts', 'charts/core.tsx', 'charts/BarChart.tsx', 'charts/LineChart.tsx', 'charts/Shapes.tsx', 'charts/ReportView.tsx', 'referrals.tsx', 'pages/ContentKit.tsx', 'sortable/Sortable.tsx'] },
   errors: { complete: false, server: true, files: [] },
   shell: {
     complete: true,
     // `file#A,B` = only those components of a file (the top-bar buttons of areas that are not translated yet)
-    files: ['main.tsx', 'nav.tsx', 'nav-palette.tsx', 'theme/Sidebar.tsx', 'ios/TabBar.tsx', 'ios/tabs.ts', 'ios/MasterDetail.tsx', 'pages/PmGlobal.tsx', 'demo.tsx', 'undo/Undo.tsx#ToastView,HistoryButton', 'agent/Panel.tsx#AgentButton', 'pages/Feedback.tsx#FeedbackButton'],
+    files: ['main.tsx', 'nav.tsx', 'nav-palette.tsx', 'theme/Sidebar.tsx', 'ios/TabBar.tsx', 'ios/tabs.ts', 'ios/MasterDetail.tsx', 'pages/PmGlobal.tsx', 'demo.tsx', 'tour/learn.tsx', 'undo/Undo.tsx#ToastView,HistoryButton', 'agent/Panel.tsx#AgentButton', 'pages/Feedback.tsx#FeedbackButton'],
   },
   login: { complete: true, files: ['pages/Login.tsx', 'webauthn.ts'] },
   dashboard: { complete: true, files: ['pages/Dashboard.tsx'] },
@@ -173,6 +173,8 @@ export const NAMESPACES = {
   onboarding: { complete: true, files: ['onboarding/FirstRun.tsx', 'onboarding/FirstSteps.tsx', 'onboarding/first-run-model.ts', 'tour/welcome.tsx', 'tour/help.tsx#SandboxBanner'] },
   // the Akademie page with its badges, the handbook and the guides from docs/ (tour titles and summaries: tour/handbook.en.ts)
   academy: { complete: true, files: ['pages/Academy.tsx', 'tour/docs.tsx', 'tour/catalog.ts#badges'] },
+  // Agentur: projects, clients, snapshots, domains, white-label, the cross-project lists
+  agency: { complete: true, files: ['pages/Agency.tsx', 'pages/Project.tsx', 'pages/AgencyLists.tsx', 'pages/AgencyPlatform.tsx', 'pages/Docs.tsx'] },
   // the assistant's panel (Strg/⌘+J): chat, history, tool cards, confirmations, voice (its top-bar button is in `shell`)
   agent: { complete: true, files: ['agent/Panel.tsx#MODE_LABEL,StatusIcon,SOURCE_LABEL,STATUS_TEXT,ToolCardView,ARG_LABELS,argValue,friendlyError,ConfirmCard,AgentPanel,TypingDots'] },
 } as const satisfies Record<string, { complete: boolean; server?: boolean; files: readonly string[] }>;
@@ -241,5 +243,6 @@ export const CATALOGS: { [L in Exclude<Locale, typeof SOURCE_LOCALE>]: Partial<R
     onboarding: () => import('./en/onboarding'),
     academy: () => import('./en/academy'),
     agent: () => import('./en/agent'),
+    agency: () => import('./en/agency'),
   },
 };

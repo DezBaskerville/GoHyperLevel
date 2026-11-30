@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error – plain .mjs script without type declarations
 import { checkTranslations, readRegistry, scanSource } from '../scripts/i18n-check.mjs';
 import { pickLocale as serverPick } from '../server/modules/language';
-import { fmtMoney, getLocale, interpolate, intlLocale, pickLocale, preloadLocale, serverText, setLocale, tr } from '../web/src/i18n';
+import { displayName, fmtMoney, getLocale, interpolate, intlLocale, pickLocale, preloadLocale, serverText, setLocale, tr } from '../web/src/i18n';
 import { CATALOGS, NAMESPACES } from '../web/src/i18n/registry';
 import { startTestApp } from './helpers';
 
@@ -83,11 +83,16 @@ describe('the language layer', () => {
       expect(serverText('Interner Fehler (Request-ID abc-123)')).toBe('Internal error (request ID abc-123)');
       expect(serverText('Fehler 502')).toBe('Error 502');
       expect(serverText('Eine ganz eigene Meldung')).toBe('Eine ganz eigene Meldung');
+      // seeded names are translated when shown; anything else, including a real client name, stays as stored
+      expect(displayName('Übungs-Firma (Akademie)')).toBe('Practice company (Academy)');
+      expect(displayName('Software- & SaaS-Firma (HQ)')).toBe('Software & SaaS company (HQ)');
+      expect(displayName('Meine Firma')).toBe('Meine Firma');
     } finally {
       await setLocale('de', { remember: false });
     }
     expect(t('Neuer Kontakt')).toBe('Neuer Kontakt');
     expect(serverText('Nicht angemeldet')).toBe('Nicht angemeldet');
+    expect(displayName('Übungs-Firma (Akademie)')).toBe('Übungs-Firma (Akademie)');
   });
 
   it('every English catalog loads and holds only strings or plural forms with "other"', async () => {

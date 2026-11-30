@@ -6,6 +6,9 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 
 ## [Unreleased]
 
+### Changed
+- **Englisch in der Agentur:** Bei Sprache „English“ sind Kopfzeile, Reiter, Projektkarten, Status („In Entwicklung“) und der Lernen-Knopf übersetzt. Gespeicherte Namen wie „Übungs-Firma (Akademie)“ werden nur bei der Anzeige übersetzt, nicht in der Datenbank.
+
 ## [1.0.76] – 2026-11-22
 
 ### Added

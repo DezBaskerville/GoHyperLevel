@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { useT } from '../i18n';
+import { displayName, useT } from '../i18n';
 import { useSession } from '../session';
 import { Badge, Check, Field, Modal, Select, act, toast, useLoad } from '../ui';
 
 /**
  * Built-in templates („Vorlagen“) on the agency's Snapshots tab: ready-made snapshots that ship with the app – the first is
  * „Software- & SaaS-Firma (HQ)“ – loaded into a sub-account in one click (server/modules/hq-template.ts,
- * docs/company-playbook.md). Names and descriptions come from the server as data and stay German.
+ * docs/company-playbook.md). Known template names are translated at display time; the stored name stays German.
  */
 
 interface TemplateCard {
@@ -50,7 +50,7 @@ export function SnapshotTemplates() {
       {list.data.map((x) => (
         <div key={x.id} className="row" style={{ alignItems: 'flex-start', gap: 12, padding: '8px 0' }}>
           <div className="grow">
-            <strong>{x.name}</strong> {x.applied_at && <Badge tone="green">{t('hier geladen')}</Badge>}
+            <strong>{displayName(x.name)}</strong> {x.applied_at && <Badge tone="green">{t('hier geladen')}</Badge>}
             <div className="muted small">{x.description}</div>
             <div className="small" style={{ marginTop: 4 }}>
               {t('{pipelines} Pipelines · {forms} Formulare · {workflows} Workflows · {templates} E-Mail-Vorlagen · {articles} Hilfe-Artikel · {dashboards} Dashboard · {routines} Routinen', {
@@ -71,7 +71,7 @@ export function SnapshotTemplates() {
       ))}
       {open && (
         <Modal
-          title={t('„{name}“ laden', { name: open.name })}
+          title={t('„{name}“ laden', { name: displayName(open.name) })}
           onClose={() => setOpen(null)}
           wide
           footer={
@@ -87,7 +87,7 @@ export function SnapshotTemplates() {
         >
           <p className="muted">{t('Fügt alles als Kopie hinzu. Bestehendes bleibt unverändert; ein leerer Sub-Account bekommt statt der Standard-Pipeline die drei Pipelines der Vorlage.')}</p>
           <Field label={t('Ziel-Sub-Account')}>
-            <Select value={target} onChange={setTarget} options={session.locations.map((l) => [l.id, l.name])} />
+            <Select value={target} onChange={setTarget} options={session.locations.map((l) => [l.id, displayName(l.name)])} />
           </Field>
           <Check checked={activate} onChange={setActivate} label={t('Workflows gleich aktivieren (sonst als Entwurf – empfohlen, bis E-Mail-Versand und Texte geprüft sind)')} />
           {target === session.locationId && open.applied_at && <p className="small">{t('Diese Vorlage ist hier schon geladen – ein zweites Mal legt alles doppelt an.')}</p>}
