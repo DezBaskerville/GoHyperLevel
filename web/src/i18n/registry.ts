@@ -60,7 +60,7 @@ export const NAMESPACES = {
     // Mein Konto's panels from other files (sign-in methods, push, app devices, iPhone app, calendar connections)
     files: ['pages/Settings.tsx', 'pages/SignInMethods.tsx', 'pages/PushSettings.tsx', 'ios/push-flow.ts', 'pages/MobileApp.tsx#AppDevices', 'ios/IosAppCard.tsx', 'ios/install.ts', 'pages/OAuthConnect.tsx#CalendarConnections,ConnectionCard'],
   },
-  invoices: { complete: true, files: ['pages/Payments.tsx', 'pages/InvoiceLegal.tsx#StateBadge', 'pages/Stripe.tsx#StripeStatusBadge,StripePaidBadge'] },
+  invoices: { complete: true, files: ['pages/Payments.tsx', 'pages/InvoiceLegal.tsx', 'pages/Stripe.tsx#StripeStatusBadge,StripePaidBadge'] },
   // Live-Zusammenarbeit überall (top bar, sidebar avatars, banners, the Canvas header's people)
   presence: { complete: true, files: ['presence/Presence.tsx', 'presence/canvas.tsx'] },
   // phase 2 – automations: list, editor (builder, trigger and step settings, action picker, conditions), runs, test run, versions, import, AI builder
@@ -168,7 +168,7 @@ export const NAMESPACES = {
   portalfiles: { complete: true, files: ['pages/PortalFiles.tsx'] },
   gaps: { complete: true, files: ['pages/SiteSeo.tsx', 'pages/SocialExtras.tsx', 'pages/AgencyBanners.tsx', 'pages/RoleTemplates.tsx', 'pages/VideoTestimonials.tsx', 'pages/PromptLab.tsx', 'pages/GoogleLeads.tsx', 'pages/SystemMails.tsx', 'pages/WordPressPlugin.tsx', 'pages/ReviewBulk.tsx', 'pages/CourseAi.tsx'] },
   // Einstellungen → Darstellung → Stil & Fenster: presets, window style, corners, typeface, sidebar/top bar, background
-  look: { complete: true, files: ['theme/LookStyle.tsx', 'theme/look.ts', 'theme/look-presets.ts'] },
+  look: { complete: true, files: ['theme/LookStyle.tsx', 'theme/look.ts', 'theme/look-presets.ts', 'theme/Appearance.tsx', 'theme/BrandingLook.tsx', 'theme/Profiles.tsx', 'theme/themes.ts'] },
   // Ersteinstieg: the welcome wizard (goals → data → first success), the "Erste Schritte" card on the dashboard, the academy hint and the practice-company banner
   onboarding: { complete: true, files: ['onboarding/FirstRun.tsx', 'onboarding/FirstSteps.tsx', 'onboarding/first-run-model.ts', 'tour/welcome.tsx', 'tour/help.tsx#SandboxBanner'] },
   // the Akademie page with its badges, the handbook and the guides from docs/ (tour titles and summaries: tour/handbook.en.ts)
@@ -176,7 +176,20 @@ export const NAMESPACES = {
   // Agentur: projects, clients, snapshots, domains, white-label, the cross-project lists
   agency: { complete: true, files: ['pages/Agency.tsx', 'pages/Project.tsx', 'pages/AgencyLists.tsx', 'pages/AgencyPlatform.tsx', 'pages/Docs.tsx'] },
   // the assistant's panel (Strg/⌘+J): chat, history, tool cards, confirmations, voice (its top-bar button is in `shell`)
-  agent: { complete: true, files: ['agent/Panel.tsx#MODE_LABEL,StatusIcon,SOURCE_LABEL,STATUS_TEXT,ToolCardView,ARG_LABELS,argValue,friendlyError,ConfirmCard,AgentPanel,TypingDots'] },
+  agent: { complete: true, files: ['agent/Panel.tsx#MODE_LABEL,StatusIcon,SOURCE_LABEL,STATUS_TEXT,ToolCardView,ARG_LABELS,argValue,friendlyError,ConfirmCard,AgentPanel,TypingDots', 'agent/AgentsPage.tsx', 'agent/AgentEditor.tsx', 'agent/WorkflowStep.tsx', 'agent/stream.ts'] },
+  // bookkeeping, receipts, dunning, SEPA
+  books: { complete: true, files: ['pages/Accounting.tsx', 'pages/AccountingMore.tsx', 'pages/AccountingBankSync.tsx', 'pages/BooksSync.tsx', 'pages/Dunning.tsx', 'pages/Sepa.tsx', 'pages/SepaRuns.tsx', 'pages/InvoiceSettings.tsx'] },
+  inventory: { complete: true, files: ['pages/Inventory.tsx'] },
+  teamcal: { complete: true, files: ['pages/TeamCalendarEditor.tsx', 'pages/TeamCalendarKit.tsx'] },
+  community: { complete: true, files: ['pages/Community.tsx', 'pages/CommunityJoin.tsx', 'pages/CommunityEngage.tsx', 'pages/CommunityGrowth.tsx', 'pages/CommunityImport.tsx', 'pages/CommunityMessages.tsx', 'pages/CommunityStats.tsx', 'pages/CommunityParts.tsx'] },
+  saas: { complete: true, files: ['pages/Saas.tsx', 'pages/SaasBilling.tsx'] },
+  aitools: { complete: true, files: ['pages/AiTools.tsx', 'pages/AiSubscriptions.tsx', 'pages/AiAssistant.tsx', 'pages/Voice.tsx', 'pages/AiConnections.tsx', 'pages/VoiceAi.tsx'] },
+  composio: { complete: true, files: ['pages/Composio.tsx'] },
+  cloud: { complete: true, files: ['pages/CloudConsole.tsx', 'pages/CloudSettings.tsx', 'pages/Cloud.tsx', 'pages/CloudTeam.tsx', 'pages/CloudData.tsx', 'pages/CloudWaitlist.tsx', 'pages/CloudKit.tsx'] },
+  video: { complete: true, files: ['pages/VideoStudio.tsx', 'pages/VideoRecycle.tsx'] },
+  boards: { complete: true, files: ['boards/Actions.tsx', 'boards/BoardList.tsx', 'boards/BoardSettings.tsx', 'boards/BoardView.tsx', 'boards/EmbedHosts.tsx', 'boards/Grid.tsx', 'boards/History.tsx', 'boards/Nav.tsx', 'boards/PatchCard.tsx', 'boards/Picker.tsx', 'boards/PromptBar.tsx', 'boards/Settings.tsx', 'boards/Shelf.tsx', 'boards/TemplateSave.tsx', 'boards/Templates.tsx', 'boards/views.tsx', 'boards/WidgetCard.tsx', 'boards/store.ts'] },
+  canvas: { complete: true, files: ['canvas/panels.tsx', 'canvas/dialogs-share.tsx', 'canvas/dialogs-crm.tsx', 'canvas/Editor.tsx', 'canvas/dialogs-insert.tsx', 'canvas/CanvasPage.tsx', 'canvas/dialogs-help.tsx', 'canvas/ai.tsx', 'canvas/comments.tsx', 'canvas/media.ts'] },
+  werkstatt: { complete: true, files: ['werkstatt/Admin.tsx', 'werkstatt/Marktplatz.tsx', 'werkstatt/Plugins.tsx', 'werkstatt/Build.tsx', 'werkstatt/Werkstatt.tsx', 'werkstatt/badges.tsx', 'werkstatt/ChatCards.tsx', 'werkstatt/scopes.tsx', 'werkstatt/WorkflowStep.tsx', 'werkstatt/PluginFrame.tsx'] },
 } as const satisfies Record<string, { complete: boolean; server?: boolean; files: readonly string[] }>;
 export type Namespace = keyof typeof NAMESPACES;
 
@@ -244,5 +257,17 @@ export const CATALOGS: { [L in Exclude<Locale, typeof SOURCE_LOCALE>]: Partial<R
     academy: () => import('./en/academy'),
     agent: () => import('./en/agent'),
     agency: () => import('./en/agency'),
+    books: () => import('./en/books'),
+    inventory: () => import('./en/inventory'),
+    teamcal: () => import('./en/teamcal'),
+    community: () => import('./en/community'),
+    saas: () => import('./en/saas'),
+    aitools: () => import('./en/aitools'),
+    composio: () => import('./en/composio'),
+    cloud: () => import('./en/cloud'),
+    video: () => import('./en/video'),
+    boards: () => import('./en/boards'),
+    canvas: () => import('./en/canvas'),
+    werkstatt: () => import('./en/werkstatt'),
   },
 };

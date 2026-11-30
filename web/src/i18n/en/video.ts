@@ -64,7 +64,6 @@ export default {
   Darsteller: 'Presenter',
   'Das Video-Studio schneidet über OpenShorts – selbst gehostet neben HyperLevel oder über openshorts.app.': 'The video studio cuts with OpenShorts – self-hosted beside HyperLevel, or through openshorts.app.',
   Datei: 'File',
-  'Datei größer als … MB': 'File larger than … MB',
   'Datei-Uploads': 'File uploads',
   'Der Beitrag erscheint sofort für die Mitglieder der Gruppe. Jetzt posten?': 'The post appears immediately for the group\'s members. Post now?',
   'Der KI-Assistent schreibt aus dem Transkript und den besten Clips. Nichts wird veröffentlicht, bevor du bei einem Inhalt auf': 'The AI assistant writes from the transcript and the best clips. Nothing is published until you click',
@@ -351,4 +350,5 @@ export default {
   '… oder Beschreibung': '… or a description',
   '… oder Video-Link (Platzhalter erlaubt)': '… or a video link (placeholders allowed)',
   '← Alle Jobs': '← All jobs',
+  "Datei größer als {n} MB": "File is larger than {n} MB",
 } satisfies Catalog;

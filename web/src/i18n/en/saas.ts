@@ -47,7 +47,6 @@ export default {
   'Das Konto ist nur lesbar, bis die Zahlung da ist.': 'The account is read-only until the payment arrives.',
   'Dein Tarif': 'Your plan',
   'Dein eigenes Stripe-Konto für die Abos deiner Kunden – getrennt vom Stripe, das ein Sub-Account für seine eigenen Rechnungen nutzt.': 'Your own Stripe account for your customers\' subscriptions – separate from the Stripe a sub-account uses for its own invoices.',
-  'Deine Kosten je … (Cent)': 'Your cost per … (cents)',
   'Dieser Bereich ist in deinem aktuellen Tarif nicht enthalten. Mit einem größeren Tarif schaltest du ihn frei.': 'This area isn\'t included in your current plan. A larger plan unlocks it.',
   'E-Mail des Kunden': 'Customer email',
   'E-Mail fehlgeschlagen': 'Email failed',
@@ -208,6 +207,8 @@ export default {
   '{v0} neu in 30 Tagen': '{v0} new in 30 days',
   '{v0}: {v1} pro Monat': '{v0}: {v1} per month',
   Übersicht: 'Overview',
-  '… über dem Limit': '… over the limit',
   '✓ Verbindung klappt': '✓ Connection works',
+  '{what} über dem Limit': '{what} over the limit',
+  'Deine Kosten je {unit} (Cent)': 'Your cost per {unit} (cents)',
+  'E-Mail': 'email',
 } satisfies Catalog;
