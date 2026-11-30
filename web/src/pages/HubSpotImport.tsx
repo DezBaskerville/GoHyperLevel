@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useState } from 'react';
 import { api, dt } from '../api';
 import { Badge, Check, Field, Input, Spinner, act, confirmAsk, navigate, useLoad } from '../ui';
@@ -34,6 +35,7 @@ const ORDER = ['owners', 'properties', 'companies', 'contacts', 'lists', 'pipeli
 const JOB_STATUS: Record<string, [string, 'blue' | 'green' | 'red' | 'yellow']> = { running: ['läuft', 'blue'], done: ['fertig', 'green'], failed: ['abgebrochen', 'red'], interrupted: ['pausiert', 'yellow'] };
 
 export function HubSpotImport() {
+  const tx = useT('more');
   const st = useLoad(() => api.get<any>('/api/import/hubspot'), []);
   const [token, setToken] = useState('');
   const [parts, setParts] = useState<string[] | null>(null);
@@ -66,76 +68,70 @@ export function HubSpotImport() {
   const totals: Record<string, number> = Object.fromEntries((dry?.result ?? []).map((r: any) => [r.object, r.hubspot ?? 0]));
   return (
     <div className="card hs-import" data-tour="hs-import">
-      <h2>Von HubSpot umziehen</h2>
+      <h2>{tx("Von HubSpot umziehen")}</h2>
       <p className="muted">
-        Holt Owner (als Nutzer per E-Mail), Kontakte mit allen eigenen Eigenschaften, Firmen, Deals mit Pipelines, Notizen, Aufgaben, Anrufe/E-Mails/Meetings als Verlauf, Tickets und Listen (als Tags) in diesen Sub-Account. Mehrfach ausführbar – aktualisiert statt zu verdoppeln; ein
-        abgebrochener Import macht an derselben Stelle weiter.
-      </p>
+        {tx("Holt Owner (als Nutzer per E-Mail), Kontakte mit allen eigenen Eigenschaften, Firmen, Deals mit Pipelines, Notizen, Aufgaben, Anrufe/E-Mails/Meetings als Verlauf, Tickets und Listen (als Tags) in diesen Sub-Account. Mehrfach ausführbar – aktualisiert statt zu verdoppeln; ein abgebrochener Import macht an derselben Stelle weiter.")}</p>
       <ol className="muted small">
         <li>
-          In HubSpot: <strong>Einstellungen → Integrationen → Private Apps → „Private App erstellen“</strong>.
+          {tx("In HubSpot:")}<strong>{tx("Einstellungen → Integrationen → Private Apps → „Private App erstellen“")}</strong>.
         </li>
         <li>
-          Scopes (lesen): <code>crm.objects.contacts.read</code>, <code>crm.objects.companies.read</code>, <code>crm.objects.deals.read</code>, <code>crm.objects.owners.read</code>, <code>crm.schemas.contacts.read</code>, <code>crm.lists.read</code>, <code>tickets</code>,{' '}
+          {tx("Scopes (lesen):")}<code>crm.objects.contacts.read</code>, <code>crm.objects.companies.read</code>, <code>crm.objects.deals.read</code>, <code>crm.objects.owners.read</code>, <code>crm.schemas.contacts.read</code>, <code>crm.lists.read</code>, <code>tickets</code>,{' '}
           <code>sales-email-read</code>.
         </li>
-        <li>Token (pat-…) hier eintragen – er wird verschlüsselt gespeichert und nie wieder angezeigt.</li>
+        <li>{tx("Token (pat-…) hier eintragen – er wird verschlüsselt gespeichert und nie wieder angezeigt.")}</li>
       </ol>
 
       {s.connection.connected ? (
         <div className="row hs-conn">
           <Badge tone="green">verbunden</Badge>
           <span>
-            HubSpot-Portal <strong>{s.connection.portal_id}</strong> · Token {s.connection.token_hint}
+            {tx("HubSpot-Portal")}<strong>{s.connection.portal_id}</strong> {tx("· Token")}{s.connection.token_hint}
             {s.connection.time_zone ? ` · ${s.connection.time_zone}` : ''}
           </span>
-          <button className="btn small ghost" disabled={job?.status === 'running'} onClick={() => confirmAsk('HubSpot-Token entfernen? Importierte Daten bleiben.') && run('disconnect', () => api.del('/api/import/hubspot/connection'), 'Getrennt').then(st.reload)}>
-            Trennen
-          </button>
+          <button className="btn small ghost" disabled={job?.status === 'running'} onClick={() => confirmAsk(tx('HubSpot-Token entfernen? Importierte Daten bleiben.')) && run('disconnect', () => api.del('/api/import/hubspot/connection'), 'Getrennt').then(st.reload)}>
+            {tx("Trennen")}</button>
         </div>
       ) : (
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <div className="grow">
-            <Field label="HubSpot Private-App-Token" tour="hs-token">
+            <Field label={tx("HubSpot Private-App-Token")} tour="hs-token">
               <Input type="password" value={token} onChange={setToken} placeholder="pat-eu1-…" autoComplete="off" />
             </Field>
           </div>
           <button className="btn" style={{ marginBottom: 12 }} disabled={!token || !!busy} onClick={() => run('connect', () => api.put('/api/import/hubspot/connection', { token }), 'Verbunden').then((r) => r && (setToken(''), st.reload()))}>
-            Verbinden
-          </button>
+            {tx("Verbinden")}</button>
         </div>
       )}
 
-      <h3 className="integ-h">Was soll mit?</h3>
+      <h3 className="integ-h">{tx("Was soll mit?")}</h3>
       <div className="hs-parts" data-tour="hs-parts">
         {s.parts.map((p: any) => (
           <Check key={p.key} checked={parts.includes(p.key)} onChange={(on) => setParts(on ? [...parts, p.key] : parts.filter((x) => x !== p.key))} label={p.label} />
         ))}
       </div>
       <p className="muted small">
-        {s.modules.companies ? 'Firmen landen im Firmen-Modul und werden mit ihren Kontakten verknüpft.' : 'Kein Firmen-Modul installiert: der Firmenname kommt ins Kontaktfeld „Firma“.'}{' '}
-        {s.modules.tickets ? 'Tickets gehen in den Helpdesk.' : 'Tickets werden übersprungen, solange kein Helpdesk-Modul installiert ist.'} Deals, Notizen und Verlauf hängen an importierten Kontakten.
-      </p>
+        {s.modules.companies ? tx('Firmen landen im Firmen-Modul und werden mit ihren Kontakten verknüpft.') : tx('Kein Firmen-Modul installiert: der Firmenname kommt ins Kontaktfeld „Firma“.')}{' '}
+        {s.modules.tickets ? tx('Tickets gehen in den Helpdesk.') : tx('Tickets werden übersprungen, solange kein Helpdesk-Modul installiert ist.')} {tx("Deals, Notizen und Verlauf hängen an importierten Kontakten.")}</p>
       <div className="row" style={{ gap: 8 }} data-tour="hs-run">
         <button className="btn secondary" disabled={!s.connection.connected || !parts.length || !!busy || job?.status === 'running'} onClick={() => run('dry', () => api.post('/api/import/hubspot/dry-run', { parts })).then((r) => r && st.setData({ ...s, dry_run: r }))}>
-          {busy === 'dry' ? 'Zählt …' : 'Probelauf'}
+          {busy === 'dry' ? tx('Zählt …') : tx('Probelauf')}
         </button>
         <button className="btn" disabled={!s.connection.connected || !parts.length || !!busy || job?.status === 'running'} onClick={() => run('start', () => api.post('/api/import/hubspot/start', { parts }), 'Import gestartet').then((r) => r && setJob(r))}>
-          Import starten
-        </button>
+          {tx("Import starten")}</button>
       </div>
 
       {dry && (
         <div className="hs-dry">
-          <div className="muted small">Probelauf vom {dt(dry.created_at)}</div>
+          <div className="muted small">{tx("Probelauf vom")}{dt(dry.created_at)}</div>
           <div className="table-wrap">
             <table className="t">
               <thead>
                 <tr>
-                  <th>Bereich</th>
-                  <th className="num">In HubSpot</th>
-                  <th className="num">Schon importiert</th>
-                  <th className="num">Neu</th>
+                  <th>{tx("Bereich")}</th>
+                  <th className="num">{tx("In HubSpot")}</th>
+                  <th className="num">{tx("Schon importiert")}</th>
+                  <th className="num">{tx("Neu")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,23 +158,20 @@ export function HubSpotImport() {
         <div className="hs-job" data-tour="hs-job">
           <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
             <strong>
-              Import <Badge tone={JOB_STATUS[job.status]?.[1] ?? 'blue'}>{JOB_STATUS[job.status]?.[0] ?? job.status}</Badge>
+              {tx("Import")}<Badge tone={JOB_STATUS[job.status]?.[1] ?? 'blue'}>{JOB_STATUS[job.status]?.[0] ?? job.status}</Badge>
             </strong>
             <div className="row" style={{ gap: 6 }}>
               {job.status === 'running' && (
-                <button className="btn small secondary" onClick={() => act(() => api.post(`/api/import/hubspot/jobs/${job.id}/pause`, {}), 'Wird nach dieser Seite pausiert')}>
-                  Pausieren
-                </button>
+                <button className="btn small secondary" onClick={() => act(() => api.post(`/api/import/hubspot/jobs/${job.id}/pause`, {}), tx('Wird nach dieser Seite pausiert'))}>
+                  {tx("Pausieren")}</button>
               )}
               {['failed', 'interrupted'].includes(job.status) && (
                 <button className="btn small" onClick={() => run('resume', () => api.post(`/api/import/hubspot/jobs/${job.id}/resume`, {})).then((r) => r && setJob(r))}>
-                  Fortsetzen
-                </button>
+                  {tx("Fortsetzen")}</button>
               )}
               {job.status === 'done' && (
                 <button className="btn small secondary" onClick={() => navigate('contacts')}>
-                  Zu den Kontakten
-                </button>
+                  {tx("Zu den Kontakten")}</button>
               )}
             </div>
           </div>
@@ -192,7 +185,7 @@ export function HubSpotImport() {
               const n = job.progress?.counts?.[x === 'properties' ? 'custom_fields' : x];
               return (
                 <span key={x} className={`hs-step${isDone ? ' done' : ''}${current ? ' now' : ''}`}>
-                  {isDone ? '✓' : current ? '…' : '·'} {STEP_LABELS[x] ?? x}
+                  {isDone ? '✓' : current ? '…' : '·'} {tx(STEP_LABELS[x] ?? x)}
                   {n !== undefined ? ` ${n}` : current && job.progress?.processed ? ` ${job.progress.processed}${totals[x] ? `/${totals[x]}` : ''}` : ''}
                 </span>
               );
@@ -204,11 +197,11 @@ export function HubSpotImport() {
               {job.progress.notes.slice(0, 8).map((n: string) => (
                 <li key={n}>{n}</li>
               ))}
-              {job.progress.notes.length > 8 && <li>… und {job.progress.notes.length - 8} weitere Hinweise</li>}
+              {job.progress.notes.length > 8 && <li>{tx("… und")}{job.progress.notes.length - 8} {tx("weitere Hinweise")}</li>}
             </ul>
           )}
           <details>
-            <summary className="small">Protokoll</summary>
+            <summary className="small">{tx("Protokoll")}</summary>
             <pre className="hook-pre">{(job.log ?? []).join('\n')}</pre>
           </details>
         </div>

@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useState, type ReactNode } from 'react';
 import { METRICS, headline, metricValue, money, waterfall, type CalcInput, type MetricKey, type RunResult } from '../../../server/services/calc-engine';
 import { Stat, Tabs } from '../ui';
@@ -24,6 +25,7 @@ const neg = (v: number | null | undefined) => (typeof v === 'number' && v < 0 ? 
 // --- headline and key figures --------------------------------------------------------------------------------------------------
 
 export function Headline({ input, res }: { input: CalcInput; res: RunResult }) {
+  const tx = useT('calc');
   const f = res.focus;
   const c = f.cell;
   const u = f.unit;
@@ -38,14 +40,14 @@ export function Headline({ input, res }: { input: CalcInput; res: RunResult }) {
         </p>
       ))}
       <SortableGrid id="calc-results.stats" className="stats calc-stats">
-        <Stat label="Umsatz netto pro Monat" value={eur(c.m.revenue_net)} sub={`brutto ${eur(c.m.revenue_gross)}`} />
-        <Stat label="Nach variablen Kosten" value={<span className={neg(c.m.contribution)}>{eur(c.m.contribution)}</span>} sub={`${pctS(c.contribution_margin)} vom Umsatz`} />
-        <Stat label="EBIT pro Monat" value={<span className={neg(c.m.ebit)}>{eur(c.m.ebit)}</span>} sub={`nach Fixkosten ${eur(c.m.fixed)}`} />
-        <Stat label="Nettogewinn pro Monat" value={<span className={neg(c.m.net_profit)}>{eur(c.m.net_profit)}</span>} sub={`${eur(c.y.net_profit)} im Jahr · Marge ${pctS(c.margin)}`} tour="calc-net" />
-        <Stat label="Break-even" value={be.customers === null ? 'nie' : be.customers === 0 ? 'sofort' : `ab ${de(be.customers)} Kunden`} sub={be.customers_net !== null && be.customers_net !== be.customers ? `nach Steuern ab ${de(be.customers_net)}` : be.customers === null ? 'bei diesen Preisen' : 'vor Steuern'} />
-        <Stat label="MRR / ARR" value={eur(mrr)} sub={`ARR ${eur(mrr * 12)}`} />
-        <Stat label="Kundenwert / Kosten" value={u.ltv_cac === null ? '–' : `${de(u.ltv_cac, 1)}×`} sub={`LTV ${eur(u.ltv)} · CAC ${eur(u.cac)}`} />
-        <Stat label="Amortisation je Kunde" value={u.payback_months === null ? 'nie' : `${de(u.payback_months, 1)} Monate`} sub={`Ø Laufzeit ${de(u.lifetime_months, 1)} Monate`} />
+        <Stat label={tx("Umsatz netto pro Monat")} value={eur(c.m.revenue_net)} sub={tx("brutto {v0}", { v0: (eur(c.m.revenue_gross)) })} />
+        <Stat label={tx("Nach variablen Kosten")} value={<span className={neg(c.m.contribution)}>{eur(c.m.contribution)}</span>} sub={tx("{v0} vom Umsatz", { v0: (pctS(c.contribution_margin)) })} />
+        <Stat label={tx("EBIT pro Monat")} value={<span className={neg(c.m.ebit)}>{eur(c.m.ebit)}</span>} sub={tx("nach Fixkosten {v0}", { v0: (eur(c.m.fixed)) })} />
+        <Stat label={tx("Nettogewinn pro Monat")} value={<span className={neg(c.m.net_profit)}>{eur(c.m.net_profit)}</span>} sub={tx("{v0} im Jahr · Marge {v1}", { v0: (eur(c.y.net_profit)), v1: (pctS(c.margin)) })} tour="calc-net" />
+        <Stat label={tx("Break-even")} value={be.customers === null ? 'nie' : be.customers === 0 ? 'sofort' : `ab ${de(be.customers)} Kunden`} sub={be.customers_net !== null && be.customers_net !== be.customers ? tx("nach Steuern ab {v0}", { v0: (de(be.customers_net)) }) : be.customers === null ? tx('bei diesen Preisen') : tx('vor Steuern')} />
+        <Stat label={tx("MRR / ARR")} value={eur(mrr)} sub={tx("ARR {v0}", { v0: (eur(mrr * 12)) })} />
+        <Stat label={tx("Kundenwert / Kosten")} value={u.ltv_cac === null ? '–' : `${de(u.ltv_cac, 1)}×`} sub={tx("LTV {v0} · CAC {v1}", { v0: (eur(u.ltv)), v1: (eur(u.cac)) })} />
+        <Stat label={tx("Amortisation je Kunde")} value={u.payback_months === null ? 'nie' : `${de(u.payback_months, 1)} Monate`} sub={tx("Ø Laufzeit {v0} Monate", { v0: (de(u.lifetime_months, 1)) })} />
       </SortableGrid>
     </section>
   );
@@ -61,26 +63,27 @@ function heat(v: number | null, max: number, diverging: boolean): string | undef
 }
 
 export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFocus }: { res: RunResult; metric: MetricKey; setMetric: (m: MetricKey) => void; period: Period; setPeriod: (p: Period) => void; focus: Focus; setFocus: (f: Focus) => void }) {
+  const tx = useT('calc');
   const meta = METRICS.find((m) => m.key === metric)!;
   const values = res.matrix.map((row) => row.map((c) => metricValue(c, metric, period)));
   const flat = values.flat().filter((v): v is number => v !== null && Number.isFinite(v));
   const max = Math.max(0, ...flat.map((v) => Math.abs(v)));
   const diverging = metric !== 'revenue_gross' && metric !== 'revenue_net';
   const show = (v: number | null) => (v === null ? '–' : meta.unit === 'pct' ? `${de(v, 1)} %` : eur(v));
-  const unit = meta.unit === 'pct' ? '' : period === 'year' ? ' pro Jahr' : ' pro Monat';
+  const unit = meta.unit === 'pct' ? '' : period === 'year' ? tx(' pro Jahr') : tx(' pro Monat');
   const sel = focus.cell;
   return (
     <section className="card calc-matrix" data-tour="calc-matrix">
       <div className="calc-matrix-head">
         <div>
-          <h3>Was bleibt übrig? <span className="muted small">Kunden × Preis</span></h3>
-          <p className="muted small">Klick auf ein Feld zeigt unten die Rechnung dazu.</p>
+          <h3>{tx("Was bleibt übrig?")}<span className="muted small">{tx("Kunden × Preis")}</span></h3>
+          <p className="muted small">{tx("Klick auf ein Feld zeigt unten die Rechnung dazu.")}</p>
         </div>
         <div className="calc-matrix-tools">
           <label className="calc-f compact" data-tour="calc-metric">
-            <span>Kennzahl</span>
+            <span>{tx("Kennzahl")}</span>
             <span className="calc-in">
-              <select value={metric} onChange={(e) => setMetric(e.target.value as MetricKey)} aria-label="Kennzahl der Tabelle">
+              <select value={metric} onChange={(e) => setMetric(e.target.value as MetricKey)} aria-label={tx("Kennzahl der Tabelle")}>
                 {METRICS.map((m) => (
                   <option key={m.key} value={m.key}>
                     {m.label}
@@ -90,13 +93,11 @@ export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFo
             </span>
           </label>
           {meta.unit !== 'pct' && (
-            <div className="seg" role="group" aria-label="Zeitraum">
+            <div className="seg" role="group" aria-label={tx("Zeitraum")}>
               <button type="button" className={period === 'month' ? 'on' : ''} onClick={() => setPeriod('month')} aria-pressed={period === 'month'}>
-                Monat
-              </button>
+                {tx("Monat")}</button>
               <button type="button" className={period === 'year' ? 'on' : ''} onClick={() => setPeriod('year')} aria-pressed={period === 'year'}>
-                Jahr
-              </button>
+                {tx("Jahr")}</button>
             </div>
           )}
         </div>
@@ -105,11 +106,10 @@ export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFo
         <table className="calc-heat">
           <caption className="sr-only">
             {meta.label}
-            {unit} je Kundenzahl (Zeilen) und Preisvariante (Spalten)
-          </caption>
+            {unit} {tx("je Kundenzahl (Zeilen) und Preisvariante (Spalten)")}</caption>
           <thead>
             <tr>
-              <th scope="col">Kunden</th>
+              <th scope="col">{tx("Kunden")}</th>
               {res.columns.map((c) => (
                 <th scope="col" key={c.key}>
                   {c.label}
@@ -125,7 +125,7 @@ export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFo
                   const on = sel?.row === ri && sel?.col === ci;
                   return (
                     <td key={ci} style={{ background: heat(v, max, diverging) }} className={on ? 'sel' : ''}>
-                      <button type="button" className="calc-cell" aria-pressed={on} aria-label={`${de(n)} Kunden zu ${res.columns[ci].label}: ${meta.label}${unit} ${show(v)}`} onClick={() => setFocus({ cell: on ? null : { row: ri, col: ci } })}>
+                      <button type="button" className="calc-cell" aria-pressed={on} aria-label={tx("{v0} Kunden zu {v1}: {v2}{v3} {v4}", { v0: (de(n)), v1: (res.columns[ci].label), v2: (meta.label), v3: (unit), v4: (show(v)) })} onClick={() => setFocus({ cell: on ? null : { row: ri, col: ci } })}>
                         {show(v)}
                       </button>
                     </td>
@@ -136,13 +136,13 @@ export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFo
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">Break-even</th>
+              <th scope="row">{tx("Break-even")}</th>
               {res.unit.map((u, i) => (
-                <td key={i}>{u.breakeven.customers === null ? 'nie' : `ab ${de(u.breakeven.customers)}`}</td>
+                <td key={i}>{u.breakeven.customers === null ? 'nie' : tx("ab {v0}", { v0: (de(u.breakeven.customers)) })}</td>
               ))}
             </tr>
             <tr>
-              <th scope="row">LTV / CAC</th>
+              <th scope="row">{tx("LTV / CAC")}</th>
               {res.unit.map((u, i) => (
                 <td key={i}>{u.ltv_cac === null ? '–' : `${de(u.ltv_cac, 1)}×`}</td>
               ))}
@@ -152,8 +152,7 @@ export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFo
       </div>
       <p className="muted small calc-foot">
         {meta.label}
-        {unit} · {de(res.rows.length)} Kundenzahlen × {de(res.columns.length)} Preisvarianten
-      </p>
+        {unit} · {de(res.rows.length)} {tx("Kundenzahlen ×")}{de(res.columns.length)} {tx("Preisvarianten")}</p>
     </section>
   );
 }
@@ -195,86 +194,84 @@ const TAX_TEXT: Record<string, string> = {
 };
 
 export function Detail({ input, res, period, focusLabel, onReset, isCell }: { input: CalcInput; res: RunResult; period: Period; focusLabel: string; onReset: () => void; isCell: boolean }) {
+  const tx = useT('calc');
   const [tab, setTab] = useState('waterfall');
   const f = res.focus;
   const u = f.unit;
   const t = f.cell.tax;
   const steps = waterfall(f.cell, period);
-  const per = period === 'year' ? 'pro Jahr' : 'pro Monat';
+  const per = period === 'year' ? tx('pro Jahr') : tx('pro Monat');
   return (
     <section className="card calc-detail" data-tour="calc-detail">
       <div className="calc-detail-head">
         <h3>{focusLabel}</h3>
         {isCell && (
           <button type="button" className="btn secondary small" onClick={onReset}>
-            Zurück zu meiner Rechnung
-          </button>
+            {tx("Zurück zu meiner Rechnung")}</button>
         )}
       </div>
       <Tabs
         tabs={[
-          ['waterfall', 'Wasserfall'],
-          ['levers', 'Hebel'],
-          ['projection', 'Prognose'],
-          ['unit', 'Pro Kunde'],
-          ['tax', 'Steuern'],
+          ['waterfall', tx('Wasserfall')],
+          ['levers', tx('Hebel')],
+          ['projection', tx('Prognose')],
+          ['unit', tx('Pro Kunde')],
+          ['tax', tx('Steuern')],
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'waterfall' && <Waterfall steps={steps} title={`Von der Zahlung zum Nettogewinn ${per}`} caption={`${de(f.customers)} Kunden · ${f.column.label}`} />}
-      {tab === 'levers' && f.sensitivity && <TornadoChart t={f.sensitivity} title={`Was den Nettogewinn pro Jahr am meisten bewegt (± ${de(f.sensitivity.pct)} %)`} caption="Jeder Balken: dieser Wert um den Prozentsatz kleiner und größer, alles andere bleibt." />}
+      {tab === 'waterfall' && <Waterfall steps={steps} title={tx("Von der Zahlung zum Nettogewinn {v0}", { v0: (per) })} caption={tx("{v0} Kunden · {v1}", { v0: (de(f.customers)), v1: (f.column.label) })} />}
+      {tab === 'levers' && f.sensitivity && <TornadoChart t={f.sensitivity} title={tx("Was den Nettogewinn pro Jahr am meisten bewegt (± {v0} %)", { v0: (de(f.sensitivity.pct)) })} caption={tx("Jeder Balken: dieser Wert um den Prozentsatz kleiner und größer, alles andere bleibt.")} />}
       {tab === 'projection' && (
         <>
           <ProjectionCharts p={f.projection} />
           <Table
-            head={['Nach', 'Kunden', 'MRR', 'ARR', 'Umsatz netto', 'EBIT', 'Steuern', 'Nettogewinn']}
+            head={[tx('Nach'), tx('Kunden'), 'MRR', 'ARR', tx('Umsatz netto'), 'EBIT', tx('Steuern'), tx('Nettogewinn')]}
             rows={f.projection.horizons.map((h) => [`${h.months} Monaten`, de(h.customers), eur(h.mrr), eur(h.arr), eur(h.revenue_net), eur(h.ebit), eur(h.tax), eur(h.net_profit)])}
           />
           <p className="muted small calc-foot">
-            Summen der ersten 12, 24 und 36 Monate (MRR und Kunden: Stand am Ende). Kunden wachsen mit {de(input.customers.growth.monthly_new)} Neukunden pro Monat{input.customers.growth.monthly_new_growth ? ` (${input.customers.growth.monthly_new_growth > 0 ? '+' : ''}${de(input.customers.growth.monthly_new_growth, 1)} % je Monat)` : ''} abzüglich {de(input.customers.churn, 1)} % Kündigungen.{' '}
-            {f.projection.breakeven_month ? `Insgesamt im Plus ab Monat ${f.projection.breakeven_month}.` : 'Innerhalb der Prognose wird das Geschäft insgesamt nicht ins Plus kommen.'}
+            {tx("Summen der ersten 12, 24 und 36 Monate (MRR und Kunden: Stand am Ende). Kunden wachsen mit")}{de(input.customers.growth.monthly_new)} {tx("Neukunden pro Monat")}{input.customers.growth.monthly_new_growth ? tx(" ({v0}{v1} % je Monat)", { v0: (input.customers.growth.monthly_new_growth > 0 ? '+' : ''), v1: (de(input.customers.growth.monthly_new_growth, 1)) }) : ''} {tx("abzüglich")}{de(input.customers.churn, 1)} {tx("% Kündigungen.")}{' '}
+            {f.projection.breakeven_month ? tx("Insgesamt im Plus ab Monat {v0}.", { v0: (f.projection.breakeven_month) }) : tx('Innerhalb der Prognose wird das Geschäft insgesamt nicht ins Plus kommen.')}
           </p>
         </>
       )}
       {tab === 'unit' && (
         <>
           <SortableGrid id="calc-results.stats-2" className="stats calc-stats">
-            <Stat label="Umsatz je Kunde und Monat" value={eur(u.arpu_net, 2)} sub={`brutto ${eur(u.arpu_gross, 2)}`} />
-            <Stat label="Bleibt je Kunde und Monat" value={<span className={neg(u.contribution)}>{eur(u.contribution, 2)}</span>} sub="nach Gebühren und variablen Kosten" />
-            <Stat label="Ø Laufzeit" value={`${de(u.lifetime_months, 1)} Monate`} sub={`Kündigungen ${de(input.customers.churn, 1)} % je Monat`} />
-            <Stat label="Kundenwert (LTV)" value={eur(u.ltv)} sub={`Kosten je Neukunde ${eur(u.cac)}`} />
-            <Stat label="LTV / CAC" value={u.ltv_cac === null ? '–' : `${de(u.ltv_cac, 1)}×`} sub={u.ltv_cac === null ? 'ohne Kundengewinnungskosten' : u.ltv_cac >= 3 ? 'gesund (ab 3×)' : 'unter 3× – knapp'} />
-            <Stat label="Amortisation" value={u.payback_months === null ? 'nie' : `${de(u.payback_months, 1)} Monate`} sub="bis ein Neukunde seine Kosten eingespielt hat" />
-            <Stat label="Ø Einheiten / Nutzer" value={`${de(u.units, 1)} / ${de(u.users, 1)}`} sub="je Kunde, über alle Tarife" />
-            <Stat label="Mindestpreis" value={f.min_price === null ? '–' : eur(f.min_price, 2)} sub={`Grundpreis für EBIT 0 bei ${de(f.customers)} Kunden`} />
+            <Stat label={tx("Umsatz je Kunde und Monat")} value={eur(u.arpu_net, 2)} sub={tx("brutto {v0}", { v0: (eur(u.arpu_gross, 2)) })} />
+            <Stat label={tx("Bleibt je Kunde und Monat")} value={<span className={neg(u.contribution)}>{eur(u.contribution, 2)}</span>} sub={tx("nach Gebühren und variablen Kosten")} />
+            <Stat label={tx("Ø Laufzeit")} value={`${de(u.lifetime_months, 1)} Monate`} sub={tx("Kündigungen {v0} % je Monat", { v0: (de(input.customers.churn, 1)) })} />
+            <Stat label={tx("Kundenwert (LTV)")} value={eur(u.ltv)} sub={tx("Kosten je Neukunde {v0}", { v0: (eur(u.cac)) })} />
+            <Stat label={tx("LTV / CAC")} value={u.ltv_cac === null ? '–' : `${de(u.ltv_cac, 1)}×`} sub={u.ltv_cac === null ? tx('ohne Kundengewinnungskosten') : u.ltv_cac >= 3 ? tx('gesund (ab 3×)') : tx('unter 3× – knapp')} />
+            <Stat label={tx("Amortisation")} value={u.payback_months === null ? 'nie' : `${de(u.payback_months, 1)} Monate`} sub={tx("bis ein Neukunde seine Kosten eingespielt hat")} />
+            <Stat label={tx("Ø Einheiten / Nutzer")} value={`${de(u.units, 1)} / ${de(u.users, 1)}`} sub={tx("je Kunde, über alle Tarife")} />
+            <Stat label={tx("Mindestpreis")} value={f.min_price === null ? '–' : eur(f.min_price, 2)} sub={tx("Grundpreis für EBIT 0 bei {v0} Kunden", { v0: (de(f.customers)) })} />
           </SortableGrid>
           <Table
-            head={['Preisvariante', 'Umsatz/Kunde', 'Bleibt/Kunde', 'LTV/CAC', 'Amortisation', 'Break-even']}
+            head={[tx('Preisvariante'), 'Umsatz/Kunde', 'Bleibt/Kunde', 'LTV/CAC', tx('Amortisation'), tx('Break-even')]}
             rows={res.columns.map((c, i) => [c.label, eur(res.unit[i].arpu_net, 2), eur(res.unit[i].contribution, 2), res.unit[i].ltv_cac === null ? '–' : `${de(res.unit[i].ltv_cac!, 1)}×`, res.unit[i].payback_months === null ? 'nie' : `${de(res.unit[i].payback_months!, 1)} Mon.`, res.unit[i].breakeven.customers === null ? 'nie' : `ab ${de(res.unit[i].breakeven.customers!)}`])}
           />
         </>
       )}
       {tab === 'tax' && (
         <>
-          <p className="calc-disclaimer-s">Schätzung, keine Steuerberatung.</p>
-          <p className="small">{TAX_TEXT[input.tax.legal_form]}</p>
+          <p className="calc-disclaimer-s">{tx("Schätzung, keine Steuerberatung.")}</p>
+          <p className="small">{tx(TAX_TEXT[input.tax.legal_form])}</p>
           <Table
-            head={['Jahr (hochgerechnet aus einem Monat)', 'Betrag']}
+            head={[tx('Jahr (hochgerechnet aus einem Monat)'), tx('Betrag')]}
             rows={[
               ['EBIT (Gewinn vor Steuern)', eur(f.cell.y.ebit)],
-              ...(input.tax.legal_form === 'einzelunternehmen' ? [['Zu versteuerndes Einkommen (mit weiteren Einkünften)', eur(t.zve)], ['Einkommensteuer auf den Gewinn', eur(t.est)], ...(t.s35 > 0 ? [['darin: Anrechnung der Gewerbesteuer (§ 35 EStG)', `− ${eur(t.s35)}`]] : []), ['Solidaritätszuschlag', eur(t.soli)], ['Kirchensteuer', eur(t.church)]] : []),
-              ...(input.tax.legal_form === 'kapitalgesellschaft' ? [['Körperschaftsteuer', eur(t.kst)], ['Solidaritätszuschlag', eur(t.soli)], ['Steuer auf Ausschüttung', eur(t.dividend_tax)]] : []),
-              ...(input.tax.legal_form !== 'keine' ? [['Gewerbesteuer', eur(t.gewst)]] : []),
-              ['Steuern gesamt', eur(t.total)],
+              ...(input.tax.legal_form === 'einzelunternehmen' ? [[tx('Zu versteuerndes Einkommen (mit weiteren Einkünften)'), eur(t.zve)], [tx('Einkommensteuer auf den Gewinn'), eur(t.est)], ...(t.s35 > 0 ? [[tx('darin: Anrechnung der Gewerbesteuer (§ 35 EStG)'), `− ${eur(t.s35)}`]] : []), [tx('Solidaritätszuschlag'), eur(t.soli)], [tx('Kirchensteuer'), eur(t.church)]] : []),
+              ...(input.tax.legal_form === 'kapitalgesellschaft' ? [[tx('Körperschaftsteuer'), eur(t.kst)], [tx('Solidaritätszuschlag'), eur(t.soli)], [tx('Steuer auf Ausschüttung'), eur(t.dividend_tax)]] : []),
+              ...(input.tax.legal_form !== 'keine' ? [[tx('Gewerbesteuer'), eur(t.gewst)]] : []),
+              [tx('Steuern gesamt'), eur(t.total)],
               ['Vorsorge (Kranken-/Rentenversicherung)', eur(f.cell.y.vorsorge)],
-              ['Nettogewinn', eur(f.cell.y.net_profit)],
+              [tx('Nettogewinn'), eur(f.cell.y.net_profit)],
             ]}
           />
           <p className="muted small calc-foot">
-            Durchschnittliche Steuerlast {pctS(t.rate_pct)} vom Gewinn.
-            {input.tax.legal_form === 'einzelunternehmen' ? ` Tarif ${input.tax.est.year}, Gewerbesteuer-Hebesatz ${de(input.tax.gewerbesteuer.hebesatz)} %.` : ''} Die Tarifwerte stehen im Eingabefeld „Steuern“ und lassen sich ändern; maßgeblich ist immer der Bescheid.
-          </p>
+            {tx("Durchschnittliche Steuerlast")}{pctS(t.rate_pct)} {tx("vom Gewinn.")}{input.tax.legal_form === 'einzelunternehmen' ? tx(" Tarif {v0}, Gewerbesteuer-Hebesatz {v1} %.", { v0: (input.tax.est.year), v1: (de(input.tax.gewerbesteuer.hebesatz)) }) : ''} {tx("Die Tarifwerte stehen im Eingabefeld „Steuern“ und lassen sich ändern; maßgeblich ist immer der Bescheid.")}</p>
         </>
       )}
     </section>

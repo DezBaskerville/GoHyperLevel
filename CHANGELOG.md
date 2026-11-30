@@ -9,6 +9,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ### Changed
 - **Englisch in der Agentur:** Bei Sprache „English“ sind Kopfzeile, Reiter, Projektkarten, Status („In Entwicklung“) und der Lernen-Knopf übersetzt. Gespeicherte Namen wie „Übungs-Firma (Akademie)“ werden nur bei der Anzeige übersetzt, nicht in der Datenbank.
 - **Englisch im Alltag:** Buchhaltung, Mahnwesen, Team-Kalender, Lager, Community, SaaS, KI-Werkzeuge, Composio, Cloud-Konsole, Video Studio, Boards, Agent, Canvas, Erscheinungsbild und die Werkstatt gehen bei Sprache „English“ durch den Übersetzer. Deutsch bleibt der Quelltext. Gesetzliche Rechnungsbegriffe (Leitweg-ID, XRechnung, ZUGFeRD, EN 16931) bleiben deutsch. Geführte Touren sind noch nicht übersetzt.
+- **Englisch, dritter Durchgang:** Rechner, Postfächer, Personal, Telefon, Anzeigen, Anmeldung, KI-Studio, Kommentar-DMs, Sequenzen, Webinare, Partnerprogramm und die übrigen Seiten, dazu die geführten Touren (Schritttexte beim Anzeigen). Deutsch bleibt der Quelltext. XR, iOS, Undo und ein paar schon teilweise übersetzte Seiten sind noch offen.
 
 ## [1.0.76] – 2026-11-22
 

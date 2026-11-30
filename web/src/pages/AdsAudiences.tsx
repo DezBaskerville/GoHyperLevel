@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useState } from 'react';
 import { api, dt } from '../api';
 import { Icon } from '../icons';
@@ -11,6 +12,7 @@ import { GoogleLeadsCard } from './GoogleLeads';
 // --- audiences ---------------------------------------------------------------------------------------------------
 
 export function AdsAudiences() {
+  const tx = useT('ads');
   const { data, loading, reload } = useLoad(() => api.get<any[]>('/api/ads/audiences'), []);
   const [modal, setModal] = useState<null | { kind: 'new' } | { kind: 'sync' | 'lookalike'; a: any }>(null);
   return (
@@ -18,30 +20,28 @@ export function AdsAudiences() {
       <div className="card">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div>
-            <h2 style={{ margin: 0 }}>Zielgruppen aus Smart Lists</h2>
+            <h2 style={{ margin: 0 }}>{tx("Zielgruppen aus Smart Lists")}</h2>
             <p className="muted small" style={{ margin: '4px 0 0' }}>
-              Deine Kontakte als Kundenliste bei Meta (Custom Audience) oder Google (Customer Match) – übertragen werden nur SHA-256-Hashes. Daraus lassen sich bei Meta Lookalikes machen.
-            </p>
+              {tx("Deine Kontakte als Kundenliste bei Meta (Custom Audience) oder Google (Customer Match) – übertragen werden nur SHA-256-Hashes. Daraus lassen sich bei Meta Lookalikes machen.")}</p>
           </div>
           <button className="btn" data-tour="ads-audience-new" onClick={() => setModal({ kind: 'new' })}>
-            + Zielgruppe
-          </button>
+            {tx("+ Zielgruppe")}</button>
         </div>
       </div>
       {loading && !data ? (
         <Spinner />
       ) : !data?.length ? (
-        <Empty>Noch keine Zielgruppen. Lege eine Smart List an (Kontakte) und mach daraus eine Zielgruppe.</Empty>
+        <Empty>{tx("Noch keine Zielgruppen. Lege eine Smart List an (Kontakte) und mach daraus eine Zielgruppe.")}</Empty>
       ) : (
         <div className="table-wrap">
           <table className="t">
             <thead>
               <tr>
-                <th>Zielgruppe</th>
-                <th>Quelle</th>
+                <th>{tx("Zielgruppe")}</th>
+                <th>{tx("Quelle")}</th>
                 <th>Status</th>
-                <th className="num">Übertragen</th>
-                <th>Zuletzt</th>
+                <th className="num">{tx("Übertragen")}</th>
+                <th>{tx("Zuletzt")}</th>
                 <th />
               </tr>
             </thead>
@@ -50,29 +50,26 @@ export function AdsAudiences() {
                 <tr key={a.id}>
                   <td>
                     <PlatformBadge platform={a.platform} /> <strong>{a.name}</strong>
-                    {a.kind === 'lookalike' && <span className="muted small"> · Lookalike {a.country} {a.ratio ? `${Math.round(a.ratio * 100)} %` : ''}</span>}
+                    {a.kind === 'lookalike' && <span className="muted small"> {tx("· Lookalike")}{a.country} {a.ratio ? `${Math.round(a.ratio * 100)} %` : ''}</span>}
                   </td>
-                  <td className="muted">{a.kind === 'lookalike' ? 'aus einer Zielgruppe' : a.smart_list_name ? `Smart List „${a.smart_list_name}“` : '–'}</td>
+                  <td className="muted">{a.kind === 'lookalike' ? tx('aus einer Zielgruppe') : a.smart_list_name ? tx("Smart List „{v0}“", { v0: (a.smart_list_name) }) : '–'}</td>
                   <td>
-                    <Badge tone={a.status === 'ready' ? 'green' : a.status === 'error' ? 'red' : 'gray'}>{a.status === 'ready' ? 'bereit' : a.status === 'error' ? 'Fehler' : 'läuft'}</Badge>
+                    <Badge tone={a.status === 'ready' ? 'green' : a.status === 'error' ? 'red' : 'gray'}>{a.status === 'ready' ? 'bereit' : a.status === 'error' ? tx('Fehler') : tx('läuft')}</Badge>
                     {a.last_error && <div className="small" style={{ color: 'var(--red)' }}>{a.last_error}</div>}
                   </td>
-                  <td className="num">{a.kind === 'lookalike' ? '–' : `${a.sent}${a.skipped ? ` (${a.skipped} ausgelassen)` : ''}`}</td>
+                  <td className="num">{a.kind === 'lookalike' ? '–' : `${a.sent}${a.skipped ? tx(" ({v0} ausgelassen)", { v0: (a.skipped) }) : ''}`}</td>
                   <td className="muted">{dt(a.last_sync_at)}</td>
                   <td className="ads-actions">
                     {a.kind === 'customer_list' && a.smart_list_id && (
                       <button className="btn small secondary" onClick={() => setModal({ kind: 'sync', a })}>
-                        Aktualisieren
-                      </button>
+                        {tx("Aktualisieren")}</button>
                     )}
                     {a.platform === 'meta' && a.kind === 'customer_list' && a.status === 'ready' && (
                       <button className="btn small secondary" onClick={() => setModal({ kind: 'lookalike', a })}>
-                        Lookalike
-                      </button>
+                        {tx("Lookalike")}</button>
                     )}
-                    <button className="btn small ghost" onClick={async () => confirmAsk(`Zielgruppe „${a.name}“ löschen${a.platform_id ? ' (auch bei der Plattform)' : ''}?`) && (await act(() => api.del(`/api/ads/audiences/${a.id}`), 'Gelöscht'), reload())}>
-                      Löschen
-                    </button>
+                    <button className="btn small ghost" onClick={async () => confirmAsk(tx("Zielgruppe „{v0}“ löschen{v1}?", { v0: (a.name), v1: (a.platform_id ? tx(' (auch bei der Plattform)') : '') })) && (await act(() => api.del(`/api/ads/audiences/${a.id}`), tx('Gelöscht')), reload())}>
+                      {tx("Löschen")}</button>
                   </td>
                 </tr>
               ))}
@@ -81,8 +78,7 @@ export function AdsAudiences() {
         </div>
       )}
       <p className="muted small">
-        Meta braucht mindestens 100 passende Personen, Google je nach Liste 1.000 und mehr, bevor eine Liste ausgespielt wird. Neue Listen füllen sich bei Google innerhalb von bis zu 48 Stunden. Abgemeldete Kontakte („Nicht stören“) werden nie übertragen.
-      </p>
+        {tx("Meta braucht mindestens 100 passende Personen, Google je nach Liste 1.000 und mehr, bevor eine Liste ausgespielt wird. Neue Listen füllen sich bei Google innerhalb von bis zu 48 Stunden. Abgemeldete Kontakte („Nicht stören“) werden nie übertragen.")}</p>
       {modal?.kind === 'new' && <AudienceModal onClose={() => setModal(null)} onDone={() => (setModal(null), reload())} />}
       {modal?.kind === 'sync' && <AudienceModal sync={modal.a} onClose={() => setModal(null)} onDone={() => (setModal(null), reload())} />}
       {modal?.kind === 'lookalike' && <LookalikeModal a={modal.a} onClose={() => setModal(null)} onDone={() => (setModal(null), reload())} />}
@@ -93,6 +89,7 @@ export function AdsAudiences() {
 const CONSENT = 'Ich bestätige: Die Kontakte dieser Liste haben der Nutzung ihrer Daten für Werbung zugestimmt. Es werden nur SHA-256-Hashes von E-Mail, Telefon und Name übertragen.';
 
 function AudienceModal({ sync, onClose, onDone }: { sync?: any; onClose: () => void; onDone: () => void }) {
+  const tx = useT('ads');
   const lists = useLoad(() => api.get<any[]>('/api/smart-lists').catch(() => []), []);
   const conns = useLoad(() => api.get<any>('/api/ads/overview').catch(() => null), []);
   const [platform, setPlatform] = useState<Platform>(sync?.platform ?? 'meta');
@@ -107,43 +104,41 @@ function AudienceModal({ sync, onClose, onDone }: { sync?: any; onClose: () => v
   }, [list, platform]);
   const go = async () => {
     setBusy(true);
-    const r = await act(() => (sync ? api.post(`/api/ads/audiences/${sync.id}/sync`, { consent }) : api.post('/api/ads/audiences', { platform, name, smart_list_id: list, consent })), sync ? 'Aktualisiert' : 'Zielgruppe angelegt');
+    const r = await act(() => (sync ? api.post(`/api/ads/audiences/${sync.id}/sync`, { consent }) : api.post('/api/ads/audiences', { platform, name, smart_list_id: list, consent })), sync ? tx('Aktualisiert') : tx('Zielgruppe angelegt'));
     setBusy(false);
     if (r) onDone();
   };
   return (
     <AdsModal
-      title={sync ? `Zielgruppe „${sync.name}“ aktualisieren` : 'Zielgruppe aus Smart List'}
+      title={sync ? tx("Zielgruppe „{v0}“ aktualisieren", { v0: (sync.name) }) : tx('Zielgruppe aus Smart List')}
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
-          </button>
+            {tx("Abbrechen")}</button>
           <button className="btn" disabled={busy || !consent || !list || (!sync && !name.trim()) || !preview?.usable} onClick={go}>
-            {busy ? 'Überträgt …' : sync ? 'Jetzt übertragen' : 'Anlegen und übertragen'}
+            {busy ? tx('Überträgt …') : sync ? tx('Jetzt übertragen') : tx('Anlegen und übertragen')}
           </button>
         </>
       }
     >
       {!sync && (
         <>
-          <Field label="Plattform">
-            <Select value={platform} onChange={(v) => setPlatform(v as Platform)} options={[['meta', `Meta${conns.data && !conns.data.connected.meta ? ' (nicht verbunden)' : ''}`], ['google', `Google Ads${conns.data && !conns.data.connected.google ? ' (nicht verbunden)' : ''}`]]} />
+          <Field label={tx("Plattform")}>
+            <Select value={platform} onChange={(v) => setPlatform(v as Platform)} options={[['meta', tx("Meta{v0}", { v0: (conns.data && !conns.data.connected.meta ? tx(' (nicht verbunden)') : '') })], ['google', tx("Google Ads{v0}", { v0: (conns.data && !conns.data.connected.google ? tx(' (nicht verbunden)') : '') })]]} />
           </Field>
           <Field label="Name">
-            <Input value={name} onChange={setName} placeholder="z. B. Bestandskunden" />
+            <Input value={name} onChange={setName} placeholder={tx("z. B. Bestandskunden")} />
           </Field>
         </>
       )}
-      <Field label="Smart List" hint="Die Kontakte, die die Smart List gerade enthält">
-        <Select value={list} onChange={setList} placeholder="– wählen –" options={(lists.data ?? []).map((l) => [l.id, l.name] as [string, string])} />
+      <Field label={tx("Smart List")} hint={tx("Die Kontakte, die die Smart List gerade enthält")}>
+        <Select value={list} onChange={setList} placeholder={tx("– wählen –")} options={(lists.data ?? []).map((l) => [l.id, l.name] as [string, string])} />
       </Field>
       {preview && (
         <p className="small">
-          <strong>{preview.usable}</strong> von {preview.total} Kontakten werden übertragen
-          {preview.skipped.opted_out > 0 && ` · ${preview.skipped.opted_out} abgemeldet`}
-          {preview.skipped.no_identifier > 0 && ` · ${preview.skipped.no_identifier} ohne E-Mail/Telefon`}.
+          <strong>{preview.usable}</strong> von {preview.total} {tx("Kontakten werden übertragen")}{preview.skipped.opted_out > 0 && tx(" · {v0} abgemeldet", { v0: (preview.skipped.opted_out) })}
+          {preview.skipped.no_identifier > 0 && tx(" · {v0} ohne E-Mail/Telefon", { v0: (preview.skipped.no_identifier) })}.
         </p>
       )}
       <Check checked={consent} onChange={setConsent} label={CONSENT} />
@@ -152,38 +147,36 @@ function AudienceModal({ sync, onClose, onDone }: { sync?: any; onClose: () => v
 }
 
 function LookalikeModal({ a, onClose, onDone }: { a: any; onClose: () => void; onDone: () => void }) {
+  const tx = useT('ads');
   const [country, setCountry] = useState('DE');
   const [ratio, setRatio] = useState('1');
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
-    const r = await act(() => api.post(`/api/ads/audiences/${a.id}/lookalike`, { country, ratio: Number(ratio) / 100 }), 'Lookalike angelegt – Meta baut ihn in bis zu 24 Stunden');
+    const r = await act(() => api.post(`/api/ads/audiences/${a.id}/lookalike`, { country, ratio: Number(ratio) / 100 }), tx('Lookalike angelegt – Meta baut ihn in bis zu 24 Stunden'));
     setBusy(false);
     if (r) onDone();
   };
   return (
     <AdsModal
-      title="Lookalike erstellen"
+      title={tx("Lookalike erstellen")}
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
-          </button>
+            {tx("Abbrechen")}</button>
           <button className="btn" disabled={busy || country.length !== 2} onClick={go}>
-            Lookalike anlegen
-          </button>
+            {tx("Lookalike anlegen")}</button>
         </>
       }
     >
       <p>
-        Meta sucht Menschen, die den Kontakten in <strong>„{a.name}“</strong> ähneln.
-      </p>
+        {tx("Meta sucht Menschen, die den Kontakten in")}<strong>„{a.name}“</strong> {tx("ähneln.")}</p>
       <div className="grid2">
-        <Field label="Land" hint="Zweistelliger Code, z. B. DE">
+        <Field label={tx("Land")} hint={tx("Zweistelliger Code, z. B. DE")}>
           <Input value={country} onChange={(v) => setCountry(v.toUpperCase().slice(0, 2))} />
         </Field>
-        <Field label="Größe" hint="1 % = die ähnlichsten, 20 % = breiter">
+        <Field label={tx("Größe")} hint={tx("1 % = die ähnlichsten, 20 % = breiter")}>
           <Select value={ratio} onChange={setRatio} options={['1', '2', '3', '5', '10', '15', '20'].map((v) => [v, `${v} %`] as [string, string])} />
         </Field>
       </div>
@@ -197,7 +190,8 @@ const QUESTION_LABEL: Record<string, string> = { FULL_NAME: 'Name', FIRST_NAME: 
 const STANDARD: [string, string][] = [['FULL_NAME', 'Vollständiger Name'], ['EMAIL', 'E-Mail'], ['PHONE', 'Telefon'], ['CITY', 'Stadt'], ['ZIP', 'PLZ'], ['COMPANY_NAME', 'Firma']];
 
 export function LeadFormModal({ onClose, onCreated }: { onClose: () => void; onCreated: (f: any) => void }) {
-  const [f, setF] = useState({ name: '', headline: '', description: '', privacy_url: '', thank_title: 'Danke!', thank_body: 'Wir melden uns bei dir.', thank_url: '' });
+  const tx = useT('ads');
+  const [f, setF] = useState({ name: '', headline: '', description: '', privacy_url: '', thank_title: tx('Danke!'), thank_body: tx('Wir melden uns bei dir.'), thank_url: '' });
   const [std, setStd] = useState<string[]>(['FULL_NAME', 'EMAIL', 'PHONE']);
   const [custom, setCustom] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -214,64 +208,63 @@ export function LeadFormModal({ onClose, onCreated }: { onClose: () => void; onC
           privacy_url: f.privacy_url,
           thank_you: { title: f.thank_title, body: f.thank_body, url: f.thank_url },
         }),
-      'Sofortformular bei Meta angelegt',
+      tx('Sofortformular bei Meta angelegt'),
     );
     setBusy(false);
     if (r) onCreated(r);
   };
   return (
     <AdsModal
-      title="Neues Sofortformular"
+      title={tx("Neues Sofortformular")}
       onClose={onClose}
       wide
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
-          </button>
+            {tx("Abbrechen")}</button>
           <button className="btn" disabled={busy || !f.name.trim() || !f.privacy_url.trim() || !std.length} onClick={go}>
-            {busy ? 'Legt an …' : 'Bei Meta anlegen'}
+            {busy ? tx('Legt an …') : tx('Bei Meta anlegen')}
           </button>
         </>
       }
     >
       <div className="grid2">
-        <Field label="Name des Formulars" hint="Nur intern sichtbar">
-          <Input value={f.name} onChange={(v) => set('name', v)} placeholder="Probestunde Herbst" />
+        <Field label={tx("Name des Formulars")} hint={tx("Nur intern sichtbar")}>
+          <Input value={f.name} onChange={(v) => set('name', v)} placeholder={tx("Probestunde Herbst")} />
         </Field>
-        <Field label="Link zur Datenschutzerklärung (nötig)" hint="Beginnt mit https://">
+        <Field label={tx("Link zur Datenschutzerklärung (nötig)")} hint={tx("Beginnt mit https://")}>
           <Input value={f.privacy_url} onChange={(v) => set('privacy_url', v)} placeholder="https://" />
         </Field>
       </div>
-      <h3>Fragen</h3>
+      <h3>{tx("Fragen")}</h3>
       <div className="ads-langs">
         {STANDARD.map(([k, label]) => (
-          <Check key={k} checked={std.includes(k)} onChange={(v) => setStd(v ? [...std, k] : std.filter((x) => x !== k))} label={label} />
+          <Check key={k} checked={std.includes(k)} onChange={(v) => setStd(v ? [...std, k] : std.filter((x) => x !== k))} label={tx(label)} />
         ))}
       </div>
       {/* Einfach-Modus: headline, short text, own questions and the thank-you page (good defaults) behind one toggle */}
       <MoreFields id="ads-leadform" values={[f.headline, f.description, custom, f.thank_title !== 'Danke!', f.thank_body !== 'Wir melden uns bei dir.', f.thank_url]}>
         <div className="grid2">
-          <Field label="Überschrift (optional)">
+          <Field label={tx("Überschrift (optional)")}>
             <Input value={f.headline} onChange={(v) => set('headline', v)} maxLength={60} />
           </Field>
-          <Field label="Kurztext (optional)">
+          <Field label={tx("Kurztext (optional)")}>
             <Input value={f.description} onChange={(v) => set('description', v)} />
           </Field>
         </div>
-        <Field label="Eigene Fragen" hint="Antworten landen als eigenes Feld am Kontakt und in der Notiz">
-          <TagInput value={custom} onChange={setCustom} placeholder="Frage + Enter, z. B. Welche Erfahrung hast du?" />
+        <Field label={tx("Eigene Fragen")} hint={tx("Antworten landen als eigenes Feld am Kontakt und in der Notiz")}>
+          <TagInput value={custom} onChange={setCustom} placeholder={tx("Frage + Enter, z. B. Welche Erfahrung hast du?")} />
         </Field>
-        <h3>Danke-Seite</h3>
+        <h3>{tx("Danke-Seite")}</h3>
         <div className="grid2">
-          <Field label="Titel">
+          <Field label={tx("Titel")}>
             <Input value={f.thank_title} onChange={(v) => set('thank_title', v)} maxLength={60} />
           </Field>
-          <Field label="Link (optional)">
+          <Field label={tx("Link (optional)")}>
             <Input value={f.thank_url} onChange={(v) => set('thank_url', v)} placeholder="https://" />
           </Field>
         </div>
-        <Field label="Text">
+        <Field label={tx("Text")}>
           <Textarea rows={2} value={f.thank_body} onChange={(v) => set('thank_body', v)} />
         </Field>
       </MoreFields>
@@ -280,6 +273,7 @@ export function LeadFormModal({ onClose, onCreated }: { onClose: () => void; onC
 }
 
 export function AdsLeads() {
+  const tx = useT('ads');
   const status = useLoad(() => api.get<any>('/api/ads/leads/status').catch(() => null), []);
   const forms = useLoad(() => api.get<any[]>('/api/ads/leadforms').catch(() => []), []);
   const leads = useLoad(() => api.get<any[]>('/api/ads/leads').catch(() => []), []);
@@ -301,51 +295,44 @@ export function AdsLeads() {
       <div className="card" data-tour="ads-leads-enable">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div>
-            <h2 style={{ margin: 0 }}>Leads aus Meta-Lead-Anzeigen</h2>
+            <h2 style={{ margin: 0 }}>{tx("Leads aus Meta-Lead-Anzeigen")}</h2>
             <p className="muted small" style={{ margin: '4px 0 0' }}>
-              Jede Antwort wird zum Kontakt (mit Tags, Antworten als Notiz, Kampagne als Quelle) und startet Automationen mit dem Auslöser „Neuer Lead aus Anzeige“.
-            </p>
+              {tx("Jede Antwort wird zum Kontakt (mit Tags, Antworten als Notiz, Kampagne als Quelle) und startet Automationen mit dem Auslöser „Neuer Lead aus Anzeige“.")}</p>
           </div>
-          {s?.enabled ? <Badge tone="green">Import an</Badge> : <Badge>Import aus</Badge>}
+          {s?.enabled ? <Badge tone="green">{tx("Import an")}</Badge> : <Badge>{tx("Import aus")}</Badge>}
         </div>
         {!s?.page ? (
           <p className="muted">
-            Dafür braucht es eine verbundene Facebook-Seite – unter <Link to="ads/connections">Verbindungen</Link> mit der Option „Lead-Formulare“ verbinden und die Seite wählen.
-          </p>
+            {tx("Dafür braucht es eine verbundene Facebook-Seite – unter")}<Link to="ads/connections">{tx("Verbindungen")}</Link> {tx("mit der Option „Lead-Formulare“ verbinden und die Seite wählen.")}</p>
         ) : (
           <>
             <p className="small">
-              Seite: <strong>{s.page.name || s.page.id}</strong>
-              {!s.page_token && <span style={{ color: 'var(--red)' }}> · kein Seiten-Zugriff – neu verbinden mit „Lead-Formulare“</span>}
-              {s.polled_at && <span className="muted"> · zuletzt abgeholt {dt(s.polled_at)}</span>}
+              {tx("Seite:")}<strong>{s.page.name || s.page.id}</strong>
+              {!s.page_token && <span style={{ color: 'var(--red)' }}> {tx("· kein Seiten-Zugriff – neu verbinden mit „Lead-Formulare“")}</span>}
+              {s.polled_at && <span className="muted"> {tx("· zuletzt abgeholt")}{dt(s.polled_at)}</span>}
             </p>
-            <Field label="Tags für neue Leads" hint="Lösen auch „Tag hinzugefügt“-Automationen aus">
-              <TagInput value={tags ?? s.tags} onChange={setTags} placeholder="Tag + Enter" />
+            <Field label={tx("Tags für neue Leads")} hint={tx("Lösen auch „Tag hinzugefügt“-Automationen aus")}>
+              <TagInput value={tags ?? s.tags} onChange={setTags} placeholder={tx("Tag + Enter")} />
             </Field>
             <div className="actions">
               {!s.enabled ? (
-                <button className="btn" disabled={busy || !s.page_token} onClick={() => run(async () => { const r = await api.post('/api/ads/leads/enable', { tags: tags ?? s.tags }); if (r.warning) await act(() => Promise.reject(new Error(r.warning))); return r; }, 'Lead-Import ist an')}>
-                  Lead-Import einschalten
-                </button>
+                <button className="btn" disabled={busy || !s.page_token} onClick={() => run(async () => { const r = await api.post('/api/ads/leads/enable', { tags: tags ?? s.tags }); if (r.warning) await act(() => Promise.reject(new Error(r.warning))); return r; }, tx('Lead-Import ist an'))}>
+                  {tx("Lead-Import einschalten")}</button>
               ) : (
                 <>
                   <button className="btn secondary" disabled={busy || !tags} onClick={() => run(() => api.put('/api/ads/leads/settings', { tags }), 'Gespeichert')}>
-                    Tags speichern
-                  </button>
+                    {tx("Tags speichern")}</button>
                   <button className="btn secondary" disabled={busy} onClick={() => run(() => api.post('/api/ads/leads/poll', {}), 'Abgeholt')}>
-                    <Icon name="refresh" /> Jetzt abholen
-                  </button>
-                  <button className="btn ghost" disabled={busy} onClick={() => confirmAsk('Lead-Import ausschalten?') && run(() => api.post('/api/ads/leads/disable', {}), 'Ausgeschaltet')}>
-                    Ausschalten
-                  </button>
+                    <Icon name="refresh" /> {tx("Jetzt abholen")}</button>
+                  <button className="btn ghost" disabled={busy} onClick={() => confirmAsk(tx('Lead-Import ausschalten?')) && run(() => api.post('/api/ads/leads/disable', {}), 'Ausgeschaltet')}>
+                    {tx("Ausschalten")}</button>
                 </>
               )}
             </div>
             <details className="ads-more">
-              <summary>Webhook bei Meta einrichten (einmal pro Meta-App)</summary>
+              <summary>{tx("Webhook bei Meta einrichten (einmal pro Meta-App)")}</summary>
               <p className="small">
-                Meta-App → Webhooks → Objekt <em>Page</em> → Callback-URL <code>{s.webhook_url}</code>, Verifizierungs-Token <code>{s.verify_token}</code>, Feld <code>leadgen</code> abonnieren. Ohne Webhook holt HyperLevel die Leads alle 10 Minuten ab. Details in docs/ads-manager.md.
-              </p>
+                {tx("Meta-App → Webhooks → Objekt")}<em>{tx("Page")}</em> {tx("→ Callback-URL")}<code>{s.webhook_url}</code>{tx(", Verifizierungs-Token")}<code>{s.verify_token}</code>{tx(", Feld")}<code>leadgen</code> {tx("abonnieren. Ohne Webhook holt HyperLevel die Leads alle 10 Minuten ab. Details in docs/ads-manager.md.")}</p>
             </details>
           </>
         )}
@@ -353,21 +340,20 @@ export function AdsLeads() {
 
       <div className="card">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ margin: 0 }}>Sofortformulare</h2>
+          <h2 style={{ margin: 0 }}>{tx("Sofortformulare")}</h2>
           <button className="btn" disabled={!s?.page_token} onClick={() => setNewForm(true)}>
-            + Formular
-          </button>
+            {tx("+ Formular")}</button>
         </div>
         {(forms.data ?? []).length === 0 ? (
-          <p className="muted">Noch keine Formulare von HyperLevel. Lege eines an und wähle es in der Kampagne.</p>
+          <p className="muted">{tx("Noch keine Formulare von HyperLevel. Lege eines an und wähle es in der Kampagne.")}</p>
         ) : (
           <div className="table-wrap" style={{ marginTop: 10 }}>
             <table className="t">
               <thead>
                 <tr>
-                  <th>Formular</th>
-                  <th>Fragen</th>
-                  <th>Angelegt</th>
+                  <th>{tx("Formular")}</th>
+                  <th>{tx("Fragen")}</th>
+                  <th>{tx("Angelegt")}</th>
                   <th />
                 </tr>
               </thead>
@@ -380,9 +366,8 @@ export function AdsLeads() {
                     <td className="muted">{(f.spec?.questions ?? []).map((q: any) => (typeof q === 'string' ? QUESTION_LABEL[q] ?? q : q.label)).join(', ')}</td>
                     <td className="muted">{dt(f.created_at)}</td>
                     <td className="ads-actions">
-                      <button className="btn small ghost" onClick={async () => confirmAsk(`Formular „${f.name}“ archivieren?`) && (await act(() => api.del(`/api/ads/leadforms/${f.id}`), 'Archiviert'), forms.reload())}>
-                        Archivieren
-                      </button>
+                      <button className="btn small ghost" onClick={async () => confirmAsk(tx("Formular „{v0}“ archivieren?", { v0: (f.name) })) && (await act(() => api.del(`/api/ads/leadforms/${f.id}`), tx('Archiviert')), forms.reload())}>
+                        {tx("Archivieren")}</button>
                     </td>
                   </tr>
                 ))}
@@ -394,14 +379,14 @@ export function AdsLeads() {
 
       {(leads.data ?? []).length > 0 && (
         <div className="card">
-          <h2>Zuletzt importierte Leads</h2>
+          <h2>{tx("Zuletzt importierte Leads")}</h2>
           <div className="table-wrap">
             <table className="t">
               <thead>
                 <tr>
-                  <th>Zeit</th>
-                  <th>Kontakt</th>
-                  <th>Kampagne</th>
+                  <th>{tx("Zeit")}</th>
+                  <th>{tx("Kontakt")}</th>
+                  <th>{tx("Kampagne")}</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -409,10 +394,10 @@ export function AdsLeads() {
                 {leads.data!.slice(0, 20).map((l) => (
                   <tr key={l.leadgen_id}>
                     <td className="muted">{dt(l.created_at)}</td>
-                    <td>{l.contact_id ? <Link to={`contacts/${l.contact_id}`}>{[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || 'Kontakt'}</Link> : '–'}</td>
+                    <td>{l.contact_id ? <Link to={`contacts/${l.contact_id}`}>{[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || tx('Kontakt')}</Link> : '–'}</td>
                     <td className="muted">{l.campaign_name || '–'}</td>
                     <td>
-                      <Badge tone={l.status === 'imported' ? 'green' : l.status === 'failed' ? 'red' : 'gray'}>{l.status === 'imported' ? 'importiert' : l.status === 'failed' ? 'Fehler' : 'übersprungen'}</Badge>
+                      <Badge tone={l.status === 'imported' ? 'green' : l.status === 'failed' ? 'red' : 'gray'}>{l.status === 'imported' ? 'importiert' : l.status === 'failed' ? tx('Fehler') : tx('übersprungen')}</Badge>
                       {l.error && <span className="muted small"> {l.error}</span>}
                     </td>
                   </tr>

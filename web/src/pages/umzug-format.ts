@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Umzug zu HyperLevel – small helpers of the wizard (web/src/pages/Umzug*.tsx): an API client bound to the chosen
  * target sub-account (the rest of the app talks to the sub-account selected in the menu), upload of export
@@ -86,16 +87,16 @@ export const STD_FIELDS: [string, string][] = [
 
 /** What a mapping target means, in words. */
 export function targetLabel(t: string, custom: { key: string; label: string }[] = []): string {
-  if (!t) return 'Überspringen';
+  if (!t) return tr('more')('Überspringen');
   const std = STD_FIELDS.find(([k]) => k === t);
   if (std) return std[1];
-  if (t === 'tag') return 'Als Tag';
-  if (t.startsWith('tag:')) return `Als Tag „${t.slice(4)}…“`;
-  if (t === 'note') return 'Als Notiz';
+  if (t === 'tag') return tr('more')('Als Tag');
+  if (t.startsWith('tag:')) return tr('more')("Als Tag „{v0}…“", { v0: (t.slice(4)) });
+  if (t === 'note') return tr('more')('Als Notiz');
   if (t.startsWith('custom:')) return `Eigenes Feld: ${custom.find((c) => c.key === t.slice(7))?.label ?? t.slice(7)}`;
   if (t.startsWith('new:')) {
     const [, type, ...label] = t.split(':');
-    return `Neues Feld: ${label.join(':')} (${FIELD_TYPE_LABELS.find(([k]) => k === type)?.[1] ?? type})`;
+    return tr('more')("Neues Feld: {v0} ({v1})", { v0: (label.join(':')), v1: (FIELD_TYPE_LABELS.find(([k]) => k === type)?.[1] ?? type) });
   }
   return t;
 }

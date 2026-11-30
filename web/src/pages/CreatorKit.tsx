@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState, type ReactNode } from 'react';
 import { currentLocation } from '../api';
 import { Badge, toastError } from '../ui';
@@ -128,7 +129,7 @@ export const ACCESS_LABEL: Record<string, string> = { active: 'Zugang aktiv', pa
 export async function openAuthed(path: string, saveAs?: string) {
   try {
     const r = await fetch(path, { headers: { 'x-pghl': '1', 'x-location-id': currentLocation() } });
-    if (!r.ok) throw new Error(((await r.json().catch(() => null)) as any)?.error ?? `Fehler ${r.status}`);
+    if (!r.ok) throw new Error(((await r.json().catch(() => null)) as any)?.error ?? tr('more')("Fehler {v0}", { v0: (r.status) }));
     const url = URL.createObjectURL(await r.blob());
     if (saveAs) {
       const a = document.createElement('a');

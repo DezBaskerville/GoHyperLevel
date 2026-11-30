@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '../i18n';
 import { Icon } from '../icons';
 import { can, useSession, type Session } from '../session';
 import { act, navigate } from '../ui';
@@ -222,6 +223,7 @@ export function TourLayer() {
 }
 
 function StepView({ tour, steps, index, step, session, sandbox, onNext, onBack, onClose }: { tour: Tour; steps: RunStep[]; index: number; step: RunStep; session: Session; sandbox: { id: string; name: string } | null; onNext: () => void; onBack: () => void; onClose: () => void }) {
+  const tx = useT('tour');
   const [el, setEl] = useState<HTMLElement | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [missing, setMissing] = useState(false);
@@ -466,33 +468,33 @@ function StepView({ tour, steps, index, step, session, sandbox, onNext, onBack, 
         className={`tour-card${pos ? '' : rect && !isPhone() ? ' corner' : ' center'}${isPhone() ? ' sheet' : ''}`}
         style={pos && !isPhone() ? { top: pos.top, left: pos.left } : undefined}
         role="dialog"
-        aria-label={step.title}
+        aria-label={tx(step.title)}
       >
         <div className="tour-head">
           <span className="tour-kicker">
-            <Icon name={tour.icon} size={14} /> {tour.chapter ? `Kapitel ${tour.chapter} · ` : ''}
-            {tour.title}
+            <Icon name={tour.icon} size={14} /> {tour.chapter ? tx('Kapitel {n} · ', { n: tour.chapter }) : ''}
+            {tx(tour.title)}
           </span>
-          <button className="icon-btn" onClick={onClose} aria-label="Tour schließen" title="Schließen (Esc)">
+          <button className="icon-btn" onClick={onClose} aria-label={tx('Tour schließen')} title={tx('Schließen (Esc)')}>
             ✕
           </button>
         </div>
-        <h3>{step.title}</h3>
-        <p className="tour-text">{richText(step.text, brand)}</p>
+        <h3>{tx(step.title)}</h3>
+        <p className="tour-text">{richText(tx(step.text), brand)}</p>
 
         {step.special === 'context' && (
           <div className="tour-context">
             {inSandbox ? (
               <p className="tour-ok">
-                <Icon name="ok" size={15} /> Du bist schon in der Übungs-Firma – perfekt.
+                <Icon name="ok" size={15} /> {tx('Du bist schon in der Übungs-Firma – perfekt.')}
               </p>
             ) : (
               <>
                 <button className="btn" disabled={busy} onClick={toSandbox}>
-                  <Icon name="academy" size={15} /> {sandbox ? 'In die Übungs-Firma wechseln' : 'Übungs-Firma anlegen & wechseln'}
+                  <Icon name="academy" size={15} /> {sandbox ? tx('In die Übungs-Firma wechseln') : tx('Übungs-Firma anlegen & wechseln')}
                 </button>
                 <button className="btn ghost small" onClick={advance}>
-                  Hier im aktuellen Account weiter
+                  {tx('Hier im aktuellen Account weiter')}
                 </button>
               </>
             )}
@@ -504,7 +506,7 @@ function StepView({ tour, steps, index, step, session, sandbox, onNext, onBack, 
             <ul>
               {tour.learned.map((l, i) => (
                 <li key={i}>
-                  <Icon name="ok" size={15} /> {richText(l, brand)}
+                  <Icon name="ok" size={15} /> {richText(tx(l), brand)}
                 </li>
               ))}
             </ul>
@@ -517,7 +519,7 @@ function StepView({ tour, steps, index, step, session, sandbox, onNext, onBack, 
                   navigate(`academy/docs/${tour.docs!.file}${tour.docs!.anchor ? `#${tour.docs!.anchor}` : ''}`);
                 }}
               >
-                <Icon name="doc" size={14} /> Mehr dazu: {tour.docs.label}
+                <Icon name="doc" size={14} /> {tx('Mehr dazu:')} {tx(tour.docs.label)}
               </a>
             )}
           </div>
@@ -526,14 +528,14 @@ function StepView({ tour, steps, index, step, session, sandbox, onNext, onBack, 
         {step.do && !step.special && (
           <div className={`tour-do${done ? ' done' : ''}`}>
             <span className="tour-do-icon">{done ? <Icon name="ok" size={16} /> : '👉'}</span>
-            <span>{richText(step.do, brand)}</span>
+            <span>{richText(tx(step.do), brand)}</span>
           </div>
         )}
-        {waiting && !missing && <div className="tour-wait">{kind === 'fill' ? 'Tippe einfach los – oder klick auf „Weiter“.' : kind === 'wait' ? 'Ich warte, bis es geklappt hat …' : 'Ich warte auf deinen Klick … oder „Weiter“.'}</div>}
-        {missing && step.target && <div className="tour-missing">{step.missing ?? 'Das markierte Element ist hier gerade nicht zu sehen (vielleicht ist die Liste noch leer oder der Bereich nicht eingerichtet). Kein Problem – du kannst einfach weitermachen.'}</div>}
+        {waiting && !missing && <div className="tour-wait">{kind === 'fill' ? tx('Tippe einfach los – oder klick auf „Weiter“.') : kind === 'wait' ? tx('Ich warte, bis es geklappt hat …') : tx('Ich warte auf deinen Klick … oder „Weiter“.')}</div>}
+        {missing && step.target && <div className="tour-missing">{tx(step.missing ?? 'Das markierte Element ist hier gerade nicht zu sehen (vielleicht ist die Liste noch leer oder der Bereich nicht eingerichtet). Kein Problem – du kannst einfach weitermachen.')}</div>}
         {step.demo && el && !done && (
           <button className="btn small secondary tour-demo" onClick={doIt}>
-            <Icon name="sparkles" size={14} /> {step.demo.label ?? 'Mach’s für mich'}
+            <Icon name="sparkles" size={14} /> {tx(step.demo.label ?? 'Mach’s für mich')}
           </button>
         )}
 
@@ -548,29 +550,29 @@ function StepView({ tour, steps, index, step, session, sandbox, onNext, onBack, 
           </div>
           <div className="tour-btns">
             {!last && (
-              <button className="btn ghost small" onClick={skipChapter} title={nextTour ? 'Zum nächsten Kapitel springen' : 'Tour beenden – Fortschritt bleibt gespeichert'}>
-                Überspringen
+              <button className="btn ghost small" onClick={skipChapter} title={nextTour ? tx('Zum nächsten Kapitel springen') : tx('Tour beenden – Fortschritt bleibt gespeichert')}>
+                {tx('Überspringen')}
               </button>
             )}
             {index > 0 && !last && (
               <button className="btn secondary small" onClick={onBack}>
-                Zurück
+                {tx('Zurück')}
               </button>
             )}
             {last ? (
               <>
                 {nextTour && (
                   <button className="btn small" onClick={() => startTour(nextTour.id, 0)}>
-                    Weiter: Kapitel {nextTour.chapter} →
+                    {tx('Weiter: Kapitel {n} →', { n: nextTour.chapter ?? '' })}
                   </button>
                 )}
                 <button className={`btn small${nextTour ? ' secondary' : ''}`} onClick={onClose}>
-                  Fertig
+                  {tx('Fertig')}
                 </button>
               </>
             ) : step.special === 'context' && !inSandbox ? null : (
               <button className={`btn small${waiting ? ' secondary' : ''}`} onClick={weiter} autoFocus>
-                Weiter →
+                {tx('Weiter →')}
               </button>
             )}
           </div>

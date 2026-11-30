@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '../icons';
 import { api, dt } from '../api';
@@ -20,22 +21,24 @@ function Line({ r }: { r: Result }) {
 }
 
 function Head({ icon, title, on, label, children }: { icon: IconName; title: string; on: boolean; label?: string; children?: ReactNode }) {
+  const tx = useT('more');
   return (
     <div className="chan-head">
       <h2>
         <Icon name={icon} size={18} className={`ico chan-${icon}`} /> {title}
       </h2>
-      {on ? <Badge tone="green">verbunden{label ? ` · ${label}` : ''}</Badge> : <Badge>nicht eingerichtet</Badge>}
+      {on ? <Badge tone="green">verbunden{label ? ` · ${label}` : ''}</Badge> : <Badge>{tx("nicht eingerichtet")}</Badge>}
       {children}
     </div>
   );
 }
 
 function Status({ at, error }: { at?: string | null; error?: string | null }) {
+  const tx = useT('more');
   if (!at && !error) return null;
   return (
     <p className="muted small">
-      {at && <>Letzter Eingang: {dt(at)}. </>}
+      {at && <>{tx("Letzter Eingang:")}{dt(at)}. </>}
       {error && <span style={{ color: 'var(--red)' }}>{error}</span>}
     </p>
   );
@@ -54,10 +57,11 @@ async function attempt(fn: () => Promise<any>, set: (r: Result) => void, ok: (r:
 }
 
 export function MoreChannelSettings() {
+  const tx = useT('more');
   return (
     <div className="meta-settings" data-tour="more-channels">
       <p className="muted">
-        Weitere Kanäle für den Posteingang. Tokens werden verschlüsselt gespeichert und nie wieder angezeigt. Anleitung mit Kosten und Webhook-Adressen: <code>docs/channels.md</code>.
+        {tx("Weitere Kanäle für den Posteingang. Tokens werden verschlüsselt gespeichert und nie wieder angezeigt. Anleitung mit Kosten und Webhook-Adressen:")}<code>docs/channels.md</code>.
       </p>
       <TelegramCard />
       <DiscordCard />
@@ -68,6 +72,7 @@ export function MoreChannelSettings() {
 }
 
 function TelegramCard() {
+  const tx = useT('more');
   const s = useLoad(() => api.get('/api/settings/channels/telegram'), []);
   const [f, setF] = useState({ bot_token: '', welcome: '', start_tags: '' });
   const [campaign, setCampaign] = useState('');
@@ -78,57 +83,52 @@ function TelegramCard() {
   if (!s.data) return <div className="card"><Spinner /></div>;
   const d = s.data;
   const save = async () => {
-    const r = await act(() => api.put('/api/settings/channels/telegram', { ...f, bot_token: f.bot_token || undefined }), 'Gespeichert');
+    const r = await act(() => api.put('/api/settings/channels/telegram', { ...f, bot_token: f.bot_token || undefined }), tx('Gespeichert'));
     if (r) (s.setData({ ...r, webhook_url: d.webhook_url }), setF((x) => ({ ...x, bot_token: '' })));
   };
   const link = d.bot ? `https://t.me/${d.bot.username}${/^[A-Za-z0-9_-]{1,64}$/.test(campaign) ? `?start=${campaign}` : ''}` : '';
   return (
     <div className="card" data-tour="channels-telegram">
       <Head icon="telegram" title="Telegram" on={d.configured} label={d.bot ? `@${d.bot.username}` : undefined}>
-        {d.configured && !d.webhook_set && <Badge tone="yellow">Webhook fehlt</Badge>}
+        {d.configured && !d.webhook_set && <Badge tone="yellow">{tx("Webhook fehlt")}</Badge>}
         <SignupLink id="telegram" />
       </Head>
       <p className="muted small">
-        Bot bei <b>@BotFather</b> anlegen (<code>/newbot</code>), Token hier eintragen, speichern, dann <b>„Webhook setzen“</b>. Kostenlos. Private Chats landen in den Konversationen.
-      </p>
-      <Field label="Bot-Token" tour="telegram-token">
-        <Input type="password" autoComplete="new-password" value={f.bot_token} onChange={(v) => setF({ ...f, bot_token: v })} placeholder={d.token_set ? KEEP : '123456789:AA…'} />
+        {tx("Bot bei")}<b>{tx("@BotFather")}</b> {tx("anlegen (")}<code>/newbot</code>{tx("), Token hier eintragen, speichern, dann")}<b>{tx("„Webhook setzen“")}</b>{tx(". Kostenlos. Private Chats landen in den Konversationen.")}</p>
+      <Field label={tx("Bot-Token")} tour="telegram-token">
+        <Input type="password" autoComplete="new-password" value={f.bot_token} onChange={(v) => setF({ ...f, bot_token: v })} placeholder={d.token_set ? KEEP : tx('123456789:AA…')} />
       </Field>
       {d.bot && (
         <div className="grid2" data-tour="telegram-deeplink">
-          <Field label="Kampagnen-Link (Quelle für neue Leads)" hint="Wer den Link öffnet und „Start“ drückt, wird Kontakt mit Quelle telegram / bot / Kampagne – Auslöser „Telegram-Bot gestartet“.">
-            <Input value={campaign} onChange={setCampaign} placeholder="z. B. messe-2026" maxLength={64} />
+          <Field label={tx("Kampagnen-Link (Quelle für neue Leads)")} hint={tx("Wer den Link öffnet und „Start“ drückt, wird Kontakt mit Quelle telegram / bot / Kampagne – Auslöser „Telegram-Bot gestartet“.")}>
+            <Input value={campaign} onChange={setCampaign} placeholder={tx("z. B. messe-2026")} maxLength={64} />
           </Field>
-          <Field label="Link">
+          <Field label={tx("Link")}>
             <CodeBox text={link} />
           </Field>
         </div>
       )}
       <MoreFields id="channels-telegram" values={[d.start_tags, d.welcome]}>
-        <Field label="Tags beim Start (Komma)">
+        <Field label={tx("Tags beim Start (Komma)")}>
           <Input value={f.start_tags} onChange={(v) => setF({ ...f, start_tags: v })} placeholder="telegram-lead" />
         </Field>
-        <Field label="Begrüßung nach /start (optional)" hint={<MergeHint />}>
-          <Textarea value={f.welcome} onChange={(v) => setF({ ...f, welcome: v })} rows={2} placeholder="Hallo {{contact.first_name|}}, danke für deine Nachricht! Wir melden uns gleich." />
+        <Field label={tx("Begrüßung nach /start (optional)")} hint={<MergeHint />}>
+          <Textarea value={f.welcome} onChange={(v) => setF({ ...f, welcome: v })} rows={2} placeholder={tx("Hallo {{contact.first_name|}}, danke für deine Nachricht! Wir melden uns gleich.")} />
         </Field>
-        <Field label="Webhook-Adresse (setzt „Webhook setzen“ automatisch)">
+        <Field label={tx("Webhook-Adresse (setzt „Webhook setzen“ automatisch)")}>
           <CodeBox text={d.webhook_url} />
         </Field>
       </MoreFields>
       <div className="row" data-tour="telegram-actions">
         <button className="btn" onClick={save}>
-          Speichern
-        </button>
-        <button className="btn secondary" disabled={!d.configured} onClick={async () => (await attempt(() => api.post('/api/settings/channels/telegram/webhook'), setRes, () => 'Webhook gesetzt – Nachrichten kommen jetzt an')) && s.reload()}>
-          Webhook setzen
-        </button>
+          {tx("Speichern")}</button>
+        <button className="btn secondary" disabled={!d.configured} onClick={async () => (await attempt(() => api.post('/api/settings/channels/telegram/webhook'), setRes, () => tx('Webhook gesetzt – Nachrichten kommen jetzt an'))) && s.reload()}>
+          {tx("Webhook setzen")}</button>
         <button className="btn secondary" disabled={!d.configured} onClick={() => attempt(() => api.post('/api/settings/channels/telegram/test'), setRes, (r) => r.info)}>
-          Verbindung testen
-        </button>
+          {tx("Verbindung testen")}</button>
         {d.token_set && (
-          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Telegram trennen? Bisherige Nachrichten bleiben erhalten.') && (await act(() => api.del('/api/settings/channels/telegram'), 'Getrennt')) && s.reload()}>
-            Trennen
-          </button>
+          <button className="btn ghost danger-text" onClick={async () => confirmAsk(tx('Telegram trennen? Bisherige Nachrichten bleiben erhalten.')) && (await act(() => api.del('/api/settings/channels/telegram'), tx('Getrennt'))) && s.reload()}>
+            {tx("Trennen")}</button>
         )}
       </div>
       <Line r={res} />
@@ -138,6 +138,7 @@ function TelegramCard() {
 }
 
 function DiscordCard() {
+  const tx = useT('more');
   const s = useLoad(() => api.get('/api/settings/channels/discord'), []);
   const [f, setF] = useState({ bot_token: '', channel_ids: '', reply_in_channel: false, command_reply: '' });
   const [res, setRes] = useState<Result>();
@@ -148,56 +149,50 @@ function DiscordCard() {
   const d = s.data;
   const gw = d.gateway?.status;
   const save = async () => {
-    const r = await act(() => api.put('/api/settings/channels/discord', { ...f, bot_token: f.bot_token || undefined }), 'Gespeichert');
+    const r = await act(() => api.put('/api/settings/channels/discord', { ...f, bot_token: f.bot_token || undefined }), tx('Gespeichert'));
     if (r) (s.setData(r), setF((x) => ({ ...x, bot_token: '' })));
   };
   return (
     <div className="card" data-tour="channels-discord">
       <Head icon="discord" title="Discord" on={d.configured} label={d.bot?.name}>
-        {d.configured && <Badge tone={gw === 'ready' ? 'green' : gw === 'error' ? 'red' : 'yellow'}>{gw === 'ready' ? 'Gateway verbunden' : gw === 'error' ? 'Gateway-Fehler' : 'Gateway verbindet …'}</Badge>}
+        {d.configured && <Badge tone={gw === 'ready' ? 'green' : gw === 'error' ? 'red' : 'yellow'}>{gw === 'ready' ? tx('Gateway verbunden') : gw === 'error' ? tx('Gateway-Fehler') : tx('Gateway verbindet …')}</Badge>}
         <SignupLink id="discord" />
       </Head>
       <p className="muted small">
-        Im <b>Discord Developer Portal</b> eine App mit Bot anlegen, unter <b>Bot</b> den <b>Message Content Intent</b> einschalten, Token kopieren. Direktnachrichten an den Bot und Nachrichten in den gewählten Kanälen werden Konversationen. Kostenlos.
-      </p>
+        {tx("Im")}<b>{tx("Discord Developer Portal")}</b> {tx("eine App mit Bot anlegen, unter")}<b>{tx("Bot")}</b> den <b>{tx("Message Content Intent")}</b> {tx("einschalten, Token kopieren. Direktnachrichten an den Bot und Nachrichten in den gewählten Kanälen werden Konversationen. Kostenlos.")}</p>
       <div className="grid2">
-        <Field label="Bot-Token" tour="discord-token">
-          <Input type="password" autoComplete="new-password" value={f.bot_token} onChange={(v) => setF({ ...f, bot_token: v })} placeholder={d.token_set ? KEEP : 'MTIz…'} />
+        <Field label={tx("Bot-Token")} tour="discord-token">
+          <Input type="password" autoComplete="new-password" value={f.bot_token} onChange={(v) => setF({ ...f, bot_token: v })} placeholder={d.token_set ? KEEP : tx('MTIz…')} />
         </Field>
-        <Field label="Kanal-IDs, die mitgelesen werden (Komma)" hint="Rechtsklick auf den Kanal → ID kopieren (Entwicklermodus). Leer = nur Direktnachrichten.">
+        <Field label={tx("Kanal-IDs, die mitgelesen werden (Komma)")} hint={tx("Rechtsklick auf den Kanal → ID kopieren (Entwicklermodus). Leer = nur Direktnachrichten.")}>
           <Input value={f.channel_ids} onChange={(v) => setF({ ...f, channel_ids: v })} placeholder="1234567890123456789" />
         </Field>
       </div>
       {d.invite_url && (
         <p className="small">
           <a href={d.invite_url} target="_blank" rel="noreferrer">
-            <Icon name="external" size={13} /> Bot auf deinen Server einladen
-          </a>
+            <Icon name="external" size={13} /> {tx("Bot auf deinen Server einladen")}</a>
         </p>
       )}
       <MoreFields id="channels-discord" values={[d.reply_in_channel, d.command_reply]}>
-        <Check checked={f.reply_in_channel} onChange={(v) => setF({ ...f, reply_in_channel: v })} label="Auf Kanal-Nachrichten im Kanal antworten (sonst per Direktnachricht)" />
-        <Field label="Antwort auf /support (nur für die Person sichtbar)">
-          <Input value={f.command_reply} onChange={(v) => setF({ ...f, command_reply: v })} placeholder="Danke! Wir antworten dir per Direktnachricht." />
+        <Check checked={f.reply_in_channel} onChange={(v) => setF({ ...f, reply_in_channel: v })} label={tx("Auf Kanal-Nachrichten im Kanal antworten (sonst per Direktnachricht)")} />
+        <Field label={tx("Antwort auf /support (nur für die Person sichtbar)")}>
+          <Input value={f.command_reply} onChange={(v) => setF({ ...f, command_reply: v })} placeholder={tx("Danke! Wir antworten dir per Direktnachricht.")} />
         </Field>
-        <Field label="Interactions Endpoint URL (Developer Portal → General Information, für /support)">
+        <Field label={tx("Interactions Endpoint URL (Developer Portal → General Information, für /support)")}>
           <CodeBox text={d.interactions_url} />
         </Field>
       </MoreFields>
       <div className="row" data-tour="discord-actions">
         <button className="btn" onClick={save}>
-          Speichern
-        </button>
+          {tx("Speichern")}</button>
         <button className="btn secondary" disabled={!d.configured} onClick={() => attempt(() => api.post('/api/settings/channels/discord/test'), setRes, (r) => r.info).then(() => s.reload())}>
-          Verbindung testen
-        </button>
-        <button className="btn secondary" disabled={!d.configured} onClick={() => attempt(() => api.post('/api/settings/channels/discord/commands'), setRes, () => 'Befehl /support registriert (erscheint nach einigen Minuten)')}>
-          /support registrieren
-        </button>
+          {tx("Verbindung testen")}</button>
+        <button className="btn secondary" disabled={!d.configured} onClick={() => attempt(() => api.post('/api/settings/channels/discord/commands'), setRes, () => tx('Befehl /support registriert (erscheint nach einigen Minuten)'))}>
+          {tx("/support registrieren")}</button>
         {d.token_set && (
-          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Discord trennen? Bisherige Nachrichten bleiben erhalten.') && (await act(() => api.del('/api/settings/channels/discord'), 'Getrennt')) && s.reload()}>
-            Trennen
-          </button>
+          <button className="btn ghost danger-text" onClick={async () => confirmAsk(tx('Discord trennen? Bisherige Nachrichten bleiben erhalten.')) && (await act(() => api.del('/api/settings/channels/discord'), tx('Getrennt'))) && s.reload()}>
+            {tx("Trennen")}</button>
         )}
       </div>
       <Line r={res} />
@@ -207,6 +202,7 @@ function DiscordCard() {
 }
 
 function SlackCard() {
+  const tx = useT('more');
   const s = useLoad(() => api.get('/api/settings/channels/slack'), []);
   const [f, setF] = useState({ mode: 'bot', bot_token: '', signing_secret: '', channel: '', webhook_url: '', channels: [] as string[] });
   const [res, setRes] = useState<Result>();
@@ -218,70 +214,65 @@ function SlackCard() {
   const save = async () => {
     const body: Record<string, any> = { mode: f.mode, channel: f.channel, channels: f.channels };
     for (const k of ['bot_token', 'signing_secret', 'webhook_url'] as const) if (f[k]) body[k] = f[k];
-    const r = await act(() => api.put('/api/settings/channels/slack', body), 'Gespeichert');
+    const r = await act(() => api.put('/api/settings/channels/slack', body), tx('Gespeichert'));
     if (r) s.setData(r);
   };
   const toggle = (ch: string, on: boolean) => setF({ ...f, channels: on ? [...f.channels, ch] : f.channels.filter((x) => x !== ch) });
   return (
     <div className="card" data-tour="channels-slack">
-      <Head icon="slack" title="Slack (Team)" on={d.configured} label={d.team || (d.mode === 'webhook' ? 'Webhook' : undefined)}>
-        {d.configured && d.mode === 'bot' && !d.replies && <Badge tone="yellow">nur Benachrichtigungen</Badge>}
+      <Head icon="slack" title={tx("Slack (Team)")} on={d.configured} label={d.team || (d.mode === 'webhook' ? 'Webhook' : undefined)}>
+        {d.configured && d.mode === 'bot' && !d.replies && <Badge tone="yellow">{tx("nur Benachrichtigungen")}</Badge>}
         <SignupLink id="slack" />
       </Head>
-      <p className="muted small">Neue Kundennachrichten erscheinen als Thread in einem Slack-Kanal. Wer im Thread antwortet, schreibt dem Kunden über seinen Kanal (E-Mail, SMS, WhatsApp, Telegram …). Nachrichten mit <code>//</code> am Anfang bleiben intern.</p>
-      <div className="seg" role="group" aria-label="Art" style={{ marginBottom: 10 }}>
+      <p className="muted small">{tx("Neue Kundennachrichten erscheinen als Thread in einem Slack-Kanal. Wer im Thread antwortet, schreibt dem Kunden über seinen Kanal (E-Mail, SMS, WhatsApp, Telegram …). Nachrichten mit")}<code>//</code> {tx("am Anfang bleiben intern.")}</p>
+      <div className="seg" role="group" aria-label={tx("Art")} style={{ marginBottom: 10 }}>
         <button type="button" className={f.mode === 'bot' ? 'on' : ''} onClick={() => setF({ ...f, mode: 'bot' })}>
-          Slack-App (mit Antworten)
-        </button>
+          {tx("Slack-App (mit Antworten)")}</button>
         <button type="button" className={f.mode === 'webhook' ? 'on' : ''} onClick={() => setF({ ...f, mode: 'webhook' })}>
-          Nur Incoming Webhook
-        </button>
+          {tx("Nur Incoming Webhook")}</button>
       </div>
       {f.mode === 'bot' ? (
         <>
           <div className="grid2">
-            <Field label="Bot User OAuth Token" tour="slack-token">
+            <Field label={tx("Bot User OAuth Token")} tour="slack-token">
               <Input type="password" autoComplete="new-password" value={f.bot_token} onChange={(v) => setF({ ...f, bot_token: v })} placeholder={d.bot_token_set ? KEEP : 'xoxb-…'} />
             </Field>
-            <Field label="Kanal-ID" hint="Kanal → Details → ganz unten; Bot mit /invite in den Kanal holen">
-              <Input value={f.channel} onChange={(v) => setF({ ...f, channel: v })} placeholder="C0123ABCD" />
+            <Field label={tx("Kanal-ID")} hint={tx("Kanal → Details → ganz unten; Bot mit /invite in den Kanal holen")}>
+              <Input value={f.channel} onChange={(v) => setF({ ...f, channel: v })} placeholder={tx("C0123ABCD")} />
             </Field>
           </div>
-          <MoreFields id="channels-slack-replies" label="Antworten aus Slack" values={[d.signing_secret_set]}>
-            <Field label="Signing Secret (für Antworten aus Slack)">
-              <Input type="password" autoComplete="new-password" value={f.signing_secret} onChange={(v) => setF({ ...f, signing_secret: v })} placeholder={d.signing_secret_set ? KEEP : 'Basic Information → App Credentials'} />
+          <MoreFields id="channels-slack-replies" label={tx("Antworten aus Slack")} values={[d.signing_secret_set]}>
+            <Field label={tx("Signing Secret (für Antworten aus Slack)")}>
+              <Input type="password" autoComplete="new-password" value={f.signing_secret} onChange={(v) => setF({ ...f, signing_secret: v })} placeholder={d.signing_secret_set ? KEEP : tx('Basic Information → App Credentials')} />
             </Field>
-            <Field label="Request URL für Event Subscriptions (Bot-Events message.channels, message.groups)">
+            <Field label={tx("Request URL für Event Subscriptions (Bot-Events message.channels, message.groups)")}>
               <CodeBox text={d.events_url} />
             </Field>
           </MoreFields>
         </>
       ) : (
-        <Field label="Incoming-Webhook-Adresse">
+        <Field label={tx("Incoming-Webhook-Adresse")}>
           <Input type="password" autoComplete="new-password" value={f.webhook_url} onChange={(v) => setF({ ...f, webhook_url: v })} placeholder={d.webhook_url_set ? KEEP : 'https://hooks.slack.com/services/…'} />
         </Field>
       )}
       <MoreFields id="channels-slack-filter" values={[d.channels]}>
         <div className="field">
-          <span>Welche Kanäle weiterleiten? (nichts gewählt = alle)</span>
+          <span>{tx("Welche Kanäle weiterleiten? (nichts gewählt = alle)")}</span>
           <div className="chan-checks">
             {INBOX_CHANNELS.map(([k, l]) => (
-              <Check key={k} checked={f.channels.includes(k)} onChange={(v) => toggle(k, v)} label={l} />
+              <Check key={k} checked={f.channels.includes(k)} onChange={(v) => toggle(k, v)} label={tx(l)} />
             ))}
           </div>
         </div>
       </MoreFields>
       <div className="row" data-tour="slack-actions">
         <button className="btn" onClick={save}>
-          Speichern
-        </button>
+          {tx("Speichern")}</button>
         <button className="btn secondary" disabled={!d.configured} onClick={() => attempt(() => api.post('/api/settings/channels/slack/test'), setRes, (r) => r.info)}>
-          Testnachricht
-        </button>
+          {tx("Testnachricht")}</button>
         {d.configured && (
-          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Slack trennen?') && (await act(() => api.del('/api/settings/channels/slack'), 'Getrennt')) && s.reload()}>
-            Trennen
-          </button>
+          <button className="btn ghost danger-text" onClick={async () => confirmAsk(tx('Slack trennen?')) && (await act(() => api.del('/api/settings/channels/slack'), tx('Getrennt'))) && s.reload()}>
+            {tx("Trennen")}</button>
         )}
       </div>
       <Line r={res} />
@@ -291,6 +282,7 @@ function SlackCard() {
 }
 
 function PushCard() {
+  const tx = useT('more');
   const s = useLoad(() => api.get('/api/settings/channels/push'), []);
   const [f, setF] = useState({ enabled: false, button: '', title: '', text: '' });
   useEffect(() => {
@@ -300,28 +292,26 @@ function PushCard() {
   const d = s.data;
   return (
     <div className="card" data-tour="channels-push">
-      <Head icon="push" title="Push an Kontakte" on={d.enabled} label={`${d.subscribers} Anmeldungen`} />
+      <Head icon="push" title={tx("Push an Kontakte")} on={d.enabled} label={tx("{v0} Anmeldungen", { v0: (d.subscribers) })} />
       <p className="muted small">
-        Besucher deiner Funnels und Websites können Browser-Benachrichtigungen erlauben (Glocke unten links). Sobald sie ein Formular ausfüllen, gehört die Anmeldung zum Kontakt – dann sendet die Workflow-Aktion <b>„Push an Kontakt“</b>. Kostenlos, ohne Fremddienst.
-      </p>
-      <Check checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label="Glocke auf Funnels und Websites zeigen" tour="push-enabled" />
+        {tx("Besucher deiner Funnels und Websites können Browser-Benachrichtigungen erlauben (Glocke unten links). Sobald sie ein Formular ausfüllen, gehört die Anmeldung zum Kontakt – dann sendet die Workflow-Aktion")}<b>{tx("„Push an Kontakt“")}</b>{tx(". Kostenlos, ohne Fremddienst.")}</p>
+      <Check checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label={tx("Glocke auf Funnels und Websites zeigen")} tour="push-enabled" />
       <div className="grid2">
-        <Field label="Text der Glocke">
+        <Field label={tx("Text der Glocke")}>
           <Input value={f.button} onChange={(v) => setF({ ...f, button: v })} maxLength={40} />
         </Field>
-        <Field label="Überschrift im Fenster">
+        <Field label={tx("Überschrift im Fenster")}>
           <Input value={f.title} onChange={(v) => setF({ ...f, title: v })} maxLength={80} />
         </Field>
       </div>
-      <Field label="Erklärung im Fenster">
+      <Field label={tx("Erklärung im Fenster")}>
         <Textarea value={f.text} onChange={(v) => setF({ ...f, text: v })} rows={2} maxLength={400} />
       </Field>
-      <Field label="Anmelde-Link (auch für E-Mails oder fremde Websites)" hint={`${d.linked} von ${d.subscribers} Anmeldungen gehören schon zu einem Kontakt.`}>
+      <Field label={tx("Anmelde-Link (auch für E-Mails oder fremde Websites)")} hint={tx("{v0} von {v1} Anmeldungen gehören schon zu einem Kontakt.", { v0: (d.linked), v1: (d.subscribers) })}>
         <CodeBox text={d.subscribe_url} />
       </Field>
-      <button className="btn" onClick={async () => { const r = await act(() => api.put('/api/settings/channels/push', f), 'Gespeichert'); if (r) s.setData(r); }}>
-        Speichern
-      </button>
+      <button className="btn" onClick={async () => { const r = await act(() => api.put('/api/settings/channels/push', f), tx('Gespeichert')); if (r) s.setData(r); }}>
+        {tx("Speichern")}</button>
     </div>
   );
 }
@@ -329,53 +319,57 @@ function PushCard() {
 // --- workflow steps -----------------------------------------------------------------------------
 
 export function TelegramStep({ step, set }: { step: any; set: (p: any) => void }) {
+  const tx = useT('more');
   return (
     <>
-      <Field label="Text">
+      <Field label={tx("Text")}>
         <Textarea value={step.body} onChange={(v) => set({ body: v })} rows={4} />
       </Field>
-      <Field label="Datei-Link (optional)" hint="https-Link zu Bild, PDF, Audio oder Video – der Text wird zur Bildunterschrift (max. 1024 Zeichen).">
+      <Field label={tx("Datei-Link (optional)")} hint={tx("https-Link zu Bild, PDF, Audio oder Video – der Text wird zur Bildunterschrift (max. 1024 Zeichen).")}>
         <Input value={step.media_url} onChange={(v) => set({ media_url: v })} placeholder="https://…" />
       </Field>
       <MergeHint />
-      <p className="muted small">Geht nur an Kontakte, die den Telegram-Bot gestartet haben.</p>
+      <p className="muted small">{tx("Geht nur an Kontakte, die den Telegram-Bot gestartet haben.")}</p>
     </>
   );
 }
 
 export function DiscordStep({ step, set }: { step: any; set: (p: any) => void }) {
+  const tx = useT('more');
   return (
     <>
-      <Field label="Text (max. 2000 Zeichen)">
+      <Field label={tx("Text (max. 2000 Zeichen)")}>
         <Textarea value={step.body} onChange={(v) => set({ body: v })} rows={4} />
       </Field>
       <MergeHint />
-      <p className="muted small">Geht nur an Kontakte, die schon über Discord geschrieben haben (Direktnachricht).</p>
+      <p className="muted small">{tx("Geht nur an Kontakte, die schon über Discord geschrieben haben (Direktnachricht).")}</p>
     </>
   );
 }
 
 export function PushStep({ step, set }: { step: any; set: (p: any) => void }) {
+  const tx = useT('more');
   return (
     <>
-      <Field label="Titel (leer = Firmenname)">
+      <Field label={tx("Titel (leer = Firmenname)")}>
         <Input value={step.title} onChange={(v) => set({ title: v })} />
       </Field>
-      <Field label="Text (max. 300 Zeichen)">
+      <Field label={tx("Text (max. 300 Zeichen)")}>
         <Textarea value={step.body} onChange={(v) => set({ body: v })} rows={3} />
       </Field>
-      <Field label="Link beim Antippen (optional)">
+      <Field label={tx("Link beim Antippen (optional)")}>
         <Input value={step.url} onChange={(v) => set({ url: v })} placeholder="https://…" />
       </Field>
       <MergeHint />
-      <p className="muted small">Geht an alle Geräte, auf denen der Kontakt Benachrichtigungen erlaubt hat (Einstellungen → Weitere Kanäle → Push).</p>
+      <p className="muted small">{tx("Geht an alle Geräte, auf denen der Kontakt Benachrichtigungen erlaubt hat (Einstellungen → Weitere Kanäle → Push).")}</p>
     </>
   );
 }
 
 export function TelegramTriggerFilter({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const tx = useT('more');
   return (
-    <Field label="Nur Kampagne (leer = jede)" hint="Der Teil nach ?start= im Link t.me/<bot>?start=…">
+    <Field label={tx("Nur Kampagne (leer = jede)")} hint={tx("Der Teil nach ?start= im Link t.me/<bot>?start=…")}>
       <Input value={value} onChange={onChange} placeholder="messe-2026" />
     </Field>
   );

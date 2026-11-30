@@ -190,6 +190,19 @@ export const NAMESPACES = {
   boards: { complete: true, files: ['boards/Actions.tsx', 'boards/BoardList.tsx', 'boards/BoardSettings.tsx', 'boards/BoardView.tsx', 'boards/EmbedHosts.tsx', 'boards/Grid.tsx', 'boards/History.tsx', 'boards/Nav.tsx', 'boards/PatchCard.tsx', 'boards/Picker.tsx', 'boards/PromptBar.tsx', 'boards/Settings.tsx', 'boards/Shelf.tsx', 'boards/TemplateSave.tsx', 'boards/Templates.tsx', 'boards/views.tsx', 'boards/WidgetCard.tsx', 'boards/store.ts'] },
   canvas: { complete: true, files: ['canvas/panels.tsx', 'canvas/dialogs-share.tsx', 'canvas/dialogs-crm.tsx', 'canvas/Editor.tsx', 'canvas/dialogs-insert.tsx', 'canvas/CanvasPage.tsx', 'canvas/dialogs-help.tsx', 'canvas/ai.tsx', 'canvas/comments.tsx', 'canvas/media.ts'] },
   werkstatt: { complete: true, files: ['werkstatt/Admin.tsx', 'werkstatt/Marktplatz.tsx', 'werkstatt/Plugins.tsx', 'werkstatt/Build.tsx', 'werkstatt/Werkstatt.tsx', 'werkstatt/badges.tsx', 'werkstatt/ChatCards.tsx', 'werkstatt/scopes.tsx', 'werkstatt/WorkflowStep.tsx', 'werkstatt/PluginFrame.tsx'] },
+  // Gewinnrechner
+  calc: { complete: true, files: ['pages/Calc.tsx', 'pages/CalcInputs.tsx', 'pages/CalcResults.tsx', 'pages/CalcCharts.tsx', 'pages/CalcKit.tsx'] },
+  // sales sequences, affiliates, login settings, KI Studio, comment DMs
+  growth: { complete: true, files: ['pages/SalesSequences.tsx', 'pages/SalesQuotes.tsx', 'pages/SalesQuotas.tsx', 'pages/SalesKit.tsx', 'pages/SalesDupes.tsx', 'pages/SalesDeal.tsx', 'pages/SalesAccess.tsx', 'pages/PartnerLinks.tsx', 'pages/Sales.tsx', 'pages/LoginSettings.tsx', 'pages/KiStudio.tsx', 'pages/CommentDm.tsx', 'pages/Affiliates.tsx'] },
+  // Werbeanzeigen
+  ads: { complete: true, files: ['pages/Ads.tsx', 'pages/AdsWizard.tsx', 'pages/AdsAudiences.tsx', 'pages/AdsConnect.tsx', 'pages/AdsManager.tsx', 'pages/AdsRules.tsx', 'pages/AdsConversions.tsx', 'pages/AdsKit.tsx'] },
+  calls: { complete: true, files: ['pages/Calls.tsx', 'pages/CallsDialer.tsx', 'pages/CallsFlows.tsx', 'pages/CallsIntel.tsx', 'pages/CallsKit.tsx', 'pages/CallsNotes.tsx', 'pages/CallsNumbers.tsx', 'pages/CallsRouting.tsx', 'pages/CallsScorecards.tsx', 'pages/Phone.tsx', 'pages/PhoneTools.tsx'] },
+  hr: { complete: true, files: ['pages/Hr.tsx', 'pages/HrAdmin.tsx'] },
+  mail: { complete: true, files: ['pages/Mailboxes.tsx'] },
+  webinars: { complete: true, files: ['pages/WebinarEditor.tsx', 'pages/WebinarRoomTab.tsx', 'pages/WebinarStats.tsx', 'pages/WebinarTabs.tsx', 'pages/Webinars.tsx', 'pages/webinar-format.ts'] },
+  // Guided tours: German stays in the step data and is translated when the card, the help menu, or the handover screen renders.
+  more: { complete: true, files: ['pages/Wishes.tsx', 'pages/UmzugMapping.tsx', 'pages/UmzugAssistent.tsx', 'pages/TeamInboxSettings.tsx', 'pages/QuizReviews.tsx', 'pages/ConsentCmp.tsx', 'pages/ConsentContact.tsx', 'pages/Consent.tsx', 'pages/ChannelSettings.tsx', 'pages/AiGallery.tsx', 'pages/umzug-format.ts', 'pages/site/image-prep.ts', 'pages/collab-badge.tsx', 'pages/boCommon.tsx', 'pages/UmzugZustellung.tsx', 'pages/UmzugRun.tsx', 'pages/UmzugPointer.tsx', 'pages/UmzugConnect.tsx', 'pages/Trash.tsx', 'pages/TodoistSync.tsx', 'pages/SystemHealth.tsx', 'pages/Surveys.tsx', 'pages/Reviews.tsx', 'pages/SupabaseMirror.tsx', 'pages/ReviewReplies.tsx', 'pages/RestHooks.tsx', 'pages/QuoteApproval.tsx', 'pages/Quizzes.tsx', 'pages/Properties.tsx', 'pages/PaymentPlans.tsx', 'pages/Objects.tsx', 'pages/OAuthConsent.tsx', 'pages/Nango.tsx', 'pages/MetaChannels.tsx', 'pages/McpServers.tsx', 'pages/KnowledgeBase.tsx', 'pages/Integrations.tsx', 'pages/InboundWebhook.tsx', 'pages/HubSpotImport.tsx', 'pages/GoogleReviews.tsx', 'pages/GoogleBusiness.tsx', 'pages/GenMediaKit.tsx', 'pages/FeedbackAdmin.tsx', 'pages/CreatorKit.tsx', 'pages/Contracts.tsx', 'pages/ConsentLegal.tsx', 'pages/ContactSales.tsx', 'pages/ConsentKit.tsx', 'pages/ConsentCheckout.tsx', 'pages/Connectors.tsx', 'pages/Companies.tsx', 'pages/CogneeSettings.tsx', 'pages/CogneeKit.tsx', 'pages/CogneeAgency.tsx', 'pages/ChannelProviders.tsx', 'pages/ChannelInbox.tsx', 'pages/Certificates.tsx', 'pages/BuyOffers.tsx', 'pages/BookingExtras.tsx', 'pages/AiProvider.tsx', 'pages/AiEffort.tsx'] },
+  tour: { complete: true, files: ['tour/engine.tsx', 'tour/help.tsx#HelpButton', 'tour/handover.tsx', 'tour/catalog.ts', 'tour/content/journey.ts', 'tour/content/start.ts', 'tour/content/crm.ts', 'tour/content/marketing.ts', 'tour/content/sites.ts', 'tour/content/revenue.ts', 'tour/content/ai.ts', 'tour/content/settings.ts', 'tour/content/agency.ts', 'tour/content/backoffice.ts', 'tour/content/service.ts', 'tour/content/teamtools.ts', 'tour/content/data.ts', 'tour/content/connect.ts', 'tour/content/feedback.ts', 'tour/content/genmedia.ts', 'tour/content/workflow-tools.ts', 'tour/content/pm.ts', 'tour/content/mailbox.ts', 'tour/content/ads.ts', 'tour/content/voice.ts', 'tour/content/calc.ts', 'tour/content/boards.ts', 'tour/content/webinars.ts', 'tour/content/creator.ts', 'tour/content/sepa.ts', 'tour/content/xr.ts', 'tour/content/undo.ts', 'tour/content/umzug.ts', 'tour/content/memory.ts', 'tour/content/calls.ts', 'tour/content/sales.ts', 'tour/content/company.ts', 'agent/tour.ts', 'canvas/tour.ts', 'werkstatt/tour.ts', 'pages/collab-tour.ts'] },
 } as const satisfies Record<string, { complete: boolean; server?: boolean; files: readonly string[] }>;
 export type Namespace = keyof typeof NAMESPACES;
 
@@ -269,5 +282,14 @@ export const CATALOGS: { [L in Exclude<Locale, typeof SOURCE_LOCALE>]: Partial<R
     boards: () => import('./en/boards'),
     canvas: () => import('./en/canvas'),
     werkstatt: () => import('./en/werkstatt'),
+    calc: () => import('./en/calc'),
+    growth: () => import('./en/growth'),
+    ads: () => import('./en/ads'),
+    calls: () => import('./en/calls'),
+    hr: () => import('./en/hr'),
+    mail: () => import('./en/mail'),
+    webinars: () => import('./en/webinars'),
+    tour: () => import('./en/tour'),
+    more: () => import('./en/more'),
   },
 };

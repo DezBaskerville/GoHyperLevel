@@ -1,3 +1,4 @@
+import { useT, tr } from '../i18n';
 import { useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { Badge, Check, CodeBox, Field, Input, Link, Select, Spinner, act, confirmAsk, toast, toastError, useLoad } from '../ui';
@@ -7,6 +8,7 @@ import { fromCents, toCents } from './AdsKit';
 /** Verbindungen: Meta and Google Ads per login, choice of the ad account, the daily budget limit, and the agency's apps. */
 
 export function AdsConnections() {
+  const tx = useT('ads');
   const { data, loading, reload } = useLoad(() => api.get<any>('/api/ads/connections'), []);
   const session = useSession();
 
@@ -15,14 +17,14 @@ export function AdsConnections() {
     const p = new URLSearchParams(location.search);
     const r = p.get('oauth');
     if (!r) return;
-    if (r === 'ok') toast(`${p.get('platform') === 'google' ? 'Google Ads' : 'Meta'} verbunden – jetzt Konto wählen`);
-    else toastError(new Error(p.get('msg') || 'Verbinden fehlgeschlagen'));
+    if (r === 'ok') toast(tx("{v0} verbunden – jetzt Konto wählen", { v0: (p.get('platform') === 'google' ? 'Google Ads' : 'Meta') }));
+    else toastError(new Error(p.get('msg') || tx('Verbinden fehlgeschlagen')));
     history.replaceState(null, '', location.pathname);
     void reload();
   }, []);
 
   if (loading && !data) return <Spinner />;
-  if (!data) return <p>Kein Zugriff auf die Verbindungen.</p>;
+  if (!data) return <p>{tx("Kein Zugriff auf die Verbindungen.")}</p>;
   return (
     <>
       <MetaCard c={data.meta} reload={reload} />
@@ -30,8 +32,7 @@ export function AdsConnections() {
       <LimitCard cents={data.settings.max_daily_budget_cents} reload={reload} />
       {session.user.role === 'admin' && <AgencyCard />}
       <p className="muted small">
-        Statt der Anmeldung geht auch ein Token von Hand (Systemnutzer bei Meta, Refresh-Token bei Google): <Link to="attribution/settings">Attribution → Tracking & Werbekonten</Link>. Die Verbindung dient auch den Werbeberichten.
-      </p>
+        {tx("Statt der Anmeldung geht auch ein Token von Hand (Systemnutzer bei Meta, Refresh-Token bei Google):")}<Link to="attribution/settings">{tx("Attribution → Tracking & Werbekonten")}</Link>{tx(". Die Verbindung dient auch den Werbeberichten.")}</p>
     </>
   );
 }
@@ -39,14 +40,16 @@ export function AdsConnections() {
 const expires = (iso: string | null) => {
   if (!iso) return null;
   const days = Math.round((Date.parse(iso) - Date.now()) / 864e5);
-  return days < 0 ? 'abgelaufen' : days <= 14 ? `läuft in ${days} Tagen ab (wird automatisch verlängert)` : `gültig bis ${new Date(iso).toLocaleDateString('de-DE')}`;
+  return days < 0 ? 'abgelaufen' : days <= 14 ? tr('ads')("läuft in {v0} Tagen ab (wird automatisch verlängert)", { v0: (days) }) : tr('ads')("gültig bis {v0}", { v0: (new Date(iso).toLocaleDateString('de-DE')) });
 };
 
 function StatusLine({ c }: { c: any }) {
-  return c.connected ? <Badge tone={c.last_error ? 'red' : 'green'}>{c.last_error ? 'Fehler' : 'verbunden'}</Badge> : c.needs_selection ? <Badge tone="yellow">Konto wählen</Badge> : <Badge>nicht verbunden</Badge>;
+  const tx = useT('ads');
+  return c.connected ? <Badge tone={c.last_error ? 'red' : 'green'}>{c.last_error ? tx('Fehler') : 'verbunden'}</Badge> : c.needs_selection ? <Badge tone="yellow">{tx("Konto wählen")}</Badge> : <Badge>{tx("nicht verbunden")}</Badge>;
 }
 
 function MetaCard({ c, reload }: { c: any; reload: () => void }) {
+  const tx = useT('ads');
   const [leadAds, setLeadAds] = useState(true);
   const [busy, setBusy] = useState(false);
   const [choose, setChoose] = useState(c.needs_selection || (c.connected && !c.page));
@@ -59,7 +62,7 @@ function MetaCard({ c, reload }: { c: any; reload: () => void }) {
   return (
     <div className="card" data-tour="ads-connect-meta">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>Meta Ads (Facebook & Instagram)</h2>
+        <h2 style={{ margin: 0 }}>{tx("Meta Ads (Facebook & Instagram)")}</h2>
         <StatusLine c={c} />
       </div>
       {c.has_token ? (
@@ -67,43 +70,40 @@ function MetaCard({ c, reload }: { c: any; reload: () => void }) {
           <p className="small">
             {c.account ? (
               <>
-                Werbekonto: <strong>{c.account.name || c.account.id}</strong> ({c.account.currency}) · Seite: <strong>{c.page?.name ?? 'keine gewählt'}</strong>
-                {c.pixel_id ? ` · Pixel ${c.pixel_id}` : ''}
+                {tx("Werbekonto:")}<strong>{c.account.name || c.account.id}</strong> ({c.account.currency}{tx(") · Seite:")}<strong>{c.page?.name ?? tx('keine gewählt')}</strong>
+                {c.pixel_id ? tx(" · Pixel {v0}", { v0: (c.pixel_id) }) : ''}
               </>
             ) : (
-              'Noch kein Werbekonto gewählt.'
+              tx('Noch kein Werbekonto gewählt.')
             )}
             <span className="muted">
               {' '}
-              · {c.via === 'oauth' ? `angemeldet als ${c.account_email || 'Meta-Login'}` : 'Token von Hand'}
+              · {c.via === 'oauth' ? tx("angemeldet als {v0}", { v0: (c.account_email || 'Meta-Login') }) : tx('Token von Hand')}
               {expires(c.token_expires_at) ? ` · ${expires(c.token_expires_at)}` : ''}
             </span>
           </p>
           {c.last_error && <p style={{ color: 'var(--red)' }}>{c.last_error}</p>}
-          {c.connected && !c.can_manage && <p style={{ color: 'var(--yellow)' }}>Der Zugang darf nur lesen. Neu verbinden und „Anzeigen verwalten“ (ads_management) erlauben, damit Kampagnen angelegt werden können.</p>}
-          {c.connected && c.via === 'oauth' && !c.lead_ads && <p className="muted small">Für Lead-Anzeigen neu verbinden und „Lead-Formulare“ anhaken.</p>}
+          {c.connected && !c.can_manage && <p style={{ color: 'var(--yellow)' }}>{tx("Der Zugang darf nur lesen. Neu verbinden und „Anzeigen verwalten“ (ads_management) erlauben, damit Kampagnen angelegt werden können.")}</p>}
+          {c.connected && c.via === 'oauth' && !c.lead_ads && <p className="muted small">{tx("Für Lead-Anzeigen neu verbinden und „Lead-Formulare“ anhaken.")}</p>}
           {choose && <MetaSelect c={c} onDone={() => (setChoose(false), reload())} />}
         </>
       ) : (
         <p className="muted">
-          Melde dich mit deinem Facebook-Login an – HyperLevel legt Kampagnen in deinem Werbekonto an (pausiert) und liest die Zahlen. Das Passwort sieht HyperLevel nie.
-          {!c.agency.ready && <strong> Die Agentur muss zuerst die Meta-App hinterlegen (unten, „Agentur“).</strong>}
+          {tx("Melde dich mit deinem Facebook-Login an – HyperLevel legt Kampagnen in deinem Werbekonto an (pausiert) und liest die Zahlen. Das Passwort sieht HyperLevel nie.")}{!c.agency.ready && <strong> {tx("Die Agentur muss zuerst die Meta-App hinterlegen (unten, „Agentur“).")}</strong>}
         </p>
       )}
-      <Check checked={leadAds} onChange={setLeadAds} label="Auch Lead-Formulare (Lead Ads): Sofortformulare anlegen und Leads als Kontakte holen" />
+      <Check checked={leadAds} onChange={setLeadAds} label={tx("Auch Lead-Formulare (Lead Ads): Sofortformulare anlegen und Leads als Kontakte holen")} />
       <div className="actions" style={{ marginTop: 10 }}>
         <button className="btn" disabled={busy || !c.agency.ready} onClick={start}>
-          {c.has_token ? 'Neu verbinden' : 'Mit Meta verbinden'}
+          {c.has_token ? tx('Neu verbinden') : tx('Mit Meta verbinden')}
         </button>
         {c.has_token && !choose && (
           <button className="btn secondary" onClick={() => setChoose(true)}>
-            Konto, Seite & Pixel wählen
-          </button>
+            {tx("Konto, Seite & Pixel wählen")}</button>
         )}
         {c.has_token && (
-          <button className="btn ghost" onClick={async () => confirmAsk('Meta trennen? Gespeicherte Werbezahlen von Meta werden gelöscht.') && (await act(() => api.del('/api/ads/connections/meta'), 'Getrennt'), reload())}>
-            Trennen
-          </button>
+          <button className="btn ghost" onClick={async () => confirmAsk(tx('Meta trennen? Gespeicherte Werbezahlen von Meta werden gelöscht.')) && (await act(() => api.del('/api/ads/connections/meta'), tx('Getrennt')), reload())}>
+            {tx("Trennen")}</button>
         )}
       </div>
     </div>
@@ -111,6 +111,7 @@ function MetaCard({ c, reload }: { c: any; reload: () => void }) {
 }
 
 function MetaSelect({ c, onDone }: { c: any; onDone: () => void }) {
+  const tx = useT('ads');
   const [acc, setAcc] = useState<string>(c.account?.id ?? '');
   const opts = useLoad(() => api.get<any>(`/api/ads/connections/meta/options${acc ? `?ad_account_id=${acc}` : ''}`), [acc]);
   const [page, setPage] = useState<string>(c.page?.id ?? '');
@@ -122,7 +123,7 @@ function MetaSelect({ c, onDone }: { c: any; onDone: () => void }) {
   }, [opts.data]);
   const save = async () => {
     setBusy(true);
-    const r = await act(() => api.put('/api/ads/connections/meta/selection', { ad_account_id: acc || undefined, page_id: page, pixel_id: pixel }), 'Gespeichert');
+    const r = await act(() => api.put('/api/ads/connections/meta/selection', { ad_account_id: acc || undefined, page_id: page, pixel_id: pixel }), tx('Gespeichert'));
     setBusy(false);
     if (r) onDone();
   };
@@ -132,24 +133,24 @@ function MetaSelect({ c, onDone }: { c: any; onDone: () => void }) {
   return (
     <div className="ads-select">
       <div className="grid3">
-        <Field label="Werbekonto">
-          <Select value={acc} onChange={(v) => (setAcc(v), setPixel(''))} placeholder="– wählen –" options={(d?.ad_accounts ?? []).map((a: any) => [a.id, `${a.name || a.id} (${a.currency}${a.status !== 'aktiv' ? `, ${a.status}` : ''})`] as [string, string])} />
+        <Field label={tx("Werbekonto")}>
+          <Select value={acc} onChange={(v) => (setAcc(v), setPixel(''))} placeholder={tx("– wählen –")} options={(d?.ad_accounts ?? []).map((a: any) => [a.id, `${a.name || a.id} (${a.currency}${a.status !== 'aktiv' ? `, ${a.status}` : ''})`] as [string, string])} />
         </Field>
-        <Field label="Facebook-Seite" hint="Anzeigen erscheinen im Namen dieser Seite; für Lead-Anzeigen nötig">
-          <Select value={page} onChange={setPage} placeholder="– keine –" options={(d?.pages ?? []).map((p: any) => [p.id, p.name] as [string, string])} />
+        <Field label={tx("Facebook-Seite")} hint={tx("Anzeigen erscheinen im Namen dieser Seite; für Lead-Anzeigen nötig")}>
+          <Select value={page} onChange={setPage} placeholder={tx("– keine –")} options={(d?.pages ?? []).map((p: any) => [p.id, p.name] as [string, string])} />
         </Field>
-        <Field label="Pixel (optional)" hint="Für Website-Leads und Conversions">
-          <Select value={pixel} onChange={setPixel} placeholder="– keins –" options={(d?.pixels ?? []).map((p: any) => [p.id, `${p.name} (${p.id})`] as [string, string])} />
+        <Field label={tx("Pixel (optional)")} hint={tx("Für Website-Leads und Conversions")}>
+          <Select value={pixel} onChange={setPixel} placeholder={tx("– keins –")} options={(d?.pixels ?? []).map((p: any) => [p.id, `${p.name} (${p.id})`] as [string, string])} />
         </Field>
       </div>
       <button className="btn" disabled={busy || !acc} onClick={save}>
-        Auswahl speichern
-      </button>
+        {tx("Auswahl speichern")}</button>
     </div>
   );
 }
 
 function GoogleCard({ c, reload }: { c: any; reload: () => void }) {
+  const tx = useT('ads');
   const [busy, setBusy] = useState(false);
   const [choose, setChoose] = useState(c.needs_selection);
   const start = async () => {
@@ -161,7 +162,7 @@ function GoogleCard({ c, reload }: { c: any; reload: () => void }) {
   return (
     <div className="card" data-tour="ads-connect-google">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>Google Ads</h2>
+        <h2 style={{ margin: 0 }}>{tx("Google Ads")}</h2>
         <StatusLine c={c} />
       </div>
       {c.has_token ? (
@@ -169,43 +170,40 @@ function GoogleCard({ c, reload }: { c: any; reload: () => void }) {
           <p className="small">
             {c.account ? (
               <>
-                Konto: <strong>{c.account.name || c.account.id}</strong> ({c.account.id}, {c.account.currency}){c.test_account ? ' · Testkonto' : ''}
-                {c.login_customer_id ? ` · über Verwaltungskonto ${c.login_customer_id}` : ''}
+                {tx("Konto:")}<strong>{c.account.name || c.account.id}</strong> ({c.account.id}, {c.account.currency}){c.test_account ? tx(' · Testkonto') : ''}
+                {c.login_customer_id ? tx(" · über Verwaltungskonto {v0}", { v0: (c.login_customer_id) }) : ''}
               </>
             ) : (
-              'Noch kein Konto gewählt.'
+              tx('Noch kein Konto gewählt.')
             )}
-            <span className="muted"> · {c.via === 'oauth' ? `angemeldet als ${c.account_email}` : 'Zugangsdaten von Hand'}</span>
+            <span className="muted"> · {c.via === 'oauth' ? tx("angemeldet als {v0}", { v0: (c.account_email) }) : tx('Zugangsdaten von Hand')}</span>
           </p>
           {c.last_error && <p style={{ color: 'var(--red)' }}>{c.last_error}</p>}
           {choose && <GoogleSelect c={c} onDone={() => (setChoose(false), reload())} />}
         </>
       ) : (
         <p className="muted">
-          Melde dich mit dem Google-Konto an, das auf das Google-Ads-Konto zugreifen darf. HyperLevel nutzt dafür die Google-App und den Developer-Token der Agentur.
-          {!c.agency.ready && (
+          {tx("Melde dich mit dem Google-Konto an, das auf das Google-Ads-Konto zugreifen darf. HyperLevel nutzt dafür die Google-App und den Developer-Token der Agentur.")}{!c.agency.ready && (
             <strong>
               {' '}
-              Dafür fehlt noch: {!c.agency.oauth_app && 'die Google-App (Agentur → Integrationen)'}
+              {tx("Dafür fehlt noch:")}{!c.agency.oauth_app && tx('die Google-App (Agentur → Integrationen)')}
               {!c.agency.oauth_app && !c.agency.developer_token && ' und '}
-              {!c.agency.developer_token && 'der Developer-Token (unten, „Agentur“)'}.
+              {!c.agency.developer_token && tx('der Developer-Token (unten, „Agentur“)')}.
             </strong>
           )}
         </p>
       )}
       <div className="actions" style={{ marginTop: 10 }}>
         <button className="btn" disabled={busy || !c.agency.ready} onClick={start}>
-          {c.has_token ? 'Neu verbinden' : 'Mit Google verbinden'}
+          {c.has_token ? tx('Neu verbinden') : tx('Mit Google verbinden')}
         </button>
         {c.has_token && !choose && (
           <button className="btn secondary" onClick={() => setChoose(true)}>
-            Konto wählen
-          </button>
+            {tx("Konto wählen")}</button>
         )}
         {c.has_token && (
-          <button className="btn ghost" onClick={async () => confirmAsk('Google Ads trennen? Der Zugriff wird entzogen, gespeicherte Werbezahlen von Google werden gelöscht.') && (await act(() => api.del('/api/ads/connections/google'), 'Getrennt'), reload())}>
-            Trennen
-          </button>
+          <button className="btn ghost" onClick={async () => confirmAsk(tx('Google Ads trennen? Der Zugriff wird entzogen, gespeicherte Werbezahlen von Google werden gelöscht.')) && (await act(() => api.del('/api/ads/connections/google'), tx('Getrennt')), reload())}>
+            {tx("Trennen")}</button>
         )}
       </div>
     </div>
@@ -213,12 +211,13 @@ function GoogleCard({ c, reload }: { c: any; reload: () => void }) {
 }
 
 function GoogleSelect({ c, onDone }: { c: any; onDone: () => void }) {
+  const tx = useT('ads');
   const opts = useLoad(() => api.get<any>('/api/ads/connections/google/options'), []);
   const [cid, setCid] = useState<string>(c.account?.id ?? '');
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    const r = await act(() => api.put('/api/ads/connections/google/selection', { customer_id: cid }), 'Gespeichert');
+    const r = await act(() => api.put('/api/ads/connections/google/selection', { customer_id: cid }), tx('Gespeichert'));
     setBusy(false);
     if (r) onDone();
   };
@@ -227,37 +226,37 @@ function GoogleSelect({ c, onDone }: { c: any; onDone: () => void }) {
   const list = opts.data?.customers ?? [];
   return (
     <div className="ads-select">
-      <Field label="Google-Ads-Konto" hint={list.length ? undefined : 'Dieses Login hat keinen Zugriff auf ein Werbekonto (oder der Developer-Token darf nur Testkonten lesen).'}>
-        <Select value={cid} onChange={setCid} placeholder="– wählen –" options={list.map((x: any) => [x.id, `${x.name} (${x.id}, ${x.currency})${x.test ? ' – Testkonto' : ''}${x.via_mcc ? ' – Verwaltungskonto' : ''}`] as [string, string])} />
+      <Field label={tx("Google-Ads-Konto")} hint={list.length ? undefined : tx('Dieses Login hat keinen Zugriff auf ein Werbekonto (oder der Developer-Token darf nur Testkonten lesen).')}>
+        <Select value={cid} onChange={setCid} placeholder={tx("– wählen –")} options={list.map((x: any) => [x.id, `${x.name} (${x.id}, ${x.currency})${x.test ? ' – Testkonto' : ''}${x.via_mcc ? ' – Verwaltungskonto' : ''}`] as [string, string])} />
       </Field>
       <button className="btn" disabled={busy || !cid} onClick={save}>
-        Auswahl speichern
-      </button>
+        {tx("Auswahl speichern")}</button>
     </div>
   );
 }
 
 function LimitCard({ cents, reload }: { cents: number; reload: () => void }) {
+  const tx = useT('ads');
   const [v, setV] = useState(fromCents(cents));
   return (
     <div className="card" data-tour="ads-limit">
-      <h2>Tageslimit</h2>
-      <p className="muted small">Kein Budget darf höher sein – gilt für neue Kampagnen und Budgetänderungen, auch durch den KI-Agenten. Schützt vor Tippfehlern.</p>
+      <h2>{tx("Tageslimit")}</h2>
+      <p className="muted small">{tx("Kein Budget darf höher sein – gilt für neue Kampagnen und Budgetänderungen, auch durch den KI-Agenten. Schützt vor Tippfehlern.")}</p>
       <div className="row" style={{ alignItems: 'flex-end', gap: 10 }}>
         <div style={{ width: 180 }}>
-          <Field label="Höchstes Tagesbudget (€)" hint={`Aktuell ${money(cents)}`}>
+          <Field label={tx("Höchstes Tagesbudget (€)")} hint={tx("Aktuell {v0}", { v0: (money(cents)) })}>
             <Input inputMode="decimal" value={v} onChange={setV} />
           </Field>
         </div>
-        <button className="btn secondary" style={{ marginBottom: 20 }} disabled={!toCents(v) || toCents(v) === cents} onClick={async () => (await act(() => api.put('/api/ads/settings', { max_daily_budget_cents: toCents(v) }), 'Gespeichert'), reload())}>
-          Speichern
-        </button>
+        <button className="btn secondary" style={{ marginBottom: 20 }} disabled={!toCents(v) || toCents(v) === cents} onClick={async () => (await act(() => api.put('/api/ads/settings', { max_daily_budget_cents: toCents(v) }), tx('Gespeichert')), reload())}>
+          {tx("Speichern")}</button>
       </div>
     </div>
   );
 }
 
 function AgencyCard() {
+  const tx = useT('ads');
   const { data, reload } = useLoad(() => api.get<any>('/api/ads/agency').catch(() => null), []);
   const [f, setF] = useState<Record<string, string>>({});
   if (!data) return null;
@@ -267,53 +266,49 @@ function AgencyCard() {
     const google: Record<string, string> = {};
     for (const k of ['app_id', 'app_secret']) if (f[`meta.${k}`] !== undefined) meta[k] = f[`meta.${k}`];
     for (const k of ['developer_token', 'login_customer_id']) if (f[`google.${k}`] !== undefined) google[k] = f[`google.${k}`];
-    const r = await act(() => api.put('/api/ads/agency', { meta, google }), 'Gespeichert');
+    const r = await act(() => api.put('/api/ads/agency', { meta, google }), tx('Gespeichert'));
     if (r) (setF({}), reload());
   };
   return (
     <div className="card" data-tour="ads-agency">
-      <h2>Agentur: Zugänge für alle Sub-Accounts</h2>
-      <p className="muted small">Einmal einrichten, dann verbindet jeder Sub-Account nur noch per Login. Geheimnisse werden verschlüsselt gespeichert und nie angezeigt.</p>
-      <h3>Meta-App</h3>
+      <h2>{tx("Agentur: Zugänge für alle Sub-Accounts")}</h2>
+      <p className="muted small">{tx("Einmal einrichten, dann verbindet jeder Sub-Account nur noch per Login. Geheimnisse werden verschlüsselt gespeichert und nie angezeigt.")}</p>
+      <h3>{tx("Meta-App")}</h3>
       <div className="grid2">
-        <Field label="App-ID" hint="developers.facebook.com → Deine App → Einstellungen → Allgemein">
+        <Field label={tx("App-ID")} hint={tx("developers.facebook.com → Deine App → Einstellungen → Allgemein")}>
           <Input value={f['meta.app_id'] ?? data.meta.app_id} onChange={(v) => set('meta.app_id', v)} />
         </Field>
-        <Field label="App-Secret">
-          <Input type="password" autoComplete="off" value={f['meta.app_secret'] ?? ''} onChange={(v) => set('meta.app_secret', v)} placeholder={data.meta.secret_set ? '•••••• gespeichert' : ''} />
+        <Field label={tx("App-Secret")}>
+          <Input type="password" autoComplete="off" value={f['meta.app_secret'] ?? ''} onChange={(v) => set('meta.app_secret', v)} placeholder={data.meta.secret_set ? tx('•••••• gespeichert') : ''} />
         </Field>
       </div>
-      <p className="small muted">Gültige OAuth-Weiterleitungs-URI (Facebook-Login → Einstellungen):</p>
+      <p className="small muted">{tx("Gültige OAuth-Weiterleitungs-URI (Facebook-Login → Einstellungen):")}</p>
       {data.meta.redirect_uris.map((u: string) => (
         <CodeBox key={u} text={u} />
       ))}
       <p className="small muted" style={{ marginTop: 8 }}>
-        Webhook für Lead-Anzeigen (App → Webhooks → Page → <code>leadgen</code>): Callback-URL und Verifizierungs-Token
-      </p>
+        {tx("Webhook für Lead-Anzeigen (App → Webhooks → Page →")}<code>leadgen</code>{tx("): Callback-URL und Verifizierungs-Token")}</p>
       <CodeBox text={data.meta.webhook_url} />
       <CodeBox text={data.meta.verify_token} />
-      <h3>Google Ads</h3>
+      <h3>{tx("Google Ads")}</h3>
       <div className="grid2">
-        <Field label="Developer-Token" hint="Google Ads (Verwaltungskonto) → Tools → API-Center">
-          <Input type="password" autoComplete="off" value={f['google.developer_token'] ?? ''} onChange={(v) => set('google.developer_token', v)} placeholder={data.google.developer_token_set ? '•••••• gespeichert' : ''} />
+        <Field label={tx("Developer-Token")} hint={tx("Google Ads (Verwaltungskonto) → Tools → API-Center")}>
+          <Input type="password" autoComplete="off" value={f['google.developer_token'] ?? ''} onChange={(v) => set('google.developer_token', v)} placeholder={data.google.developer_token_set ? tx('•••••• gespeichert') : ''} />
         </Field>
-        <Field label="Verwaltungskonto-ID (MCC, optional)" hint="Nur wenn die Kundenkonten unter einem Verwaltungskonto liegen">
+        <Field label={tx("Verwaltungskonto-ID (MCC, optional)")} hint={tx("Nur wenn die Kundenkonten unter einem Verwaltungskonto liegen")}>
           <Input value={f['google.login_customer_id'] ?? data.google.login_customer_id} onChange={(v) => set('google.login_customer_id', v)} placeholder="123-456-7890" />
         </Field>
       </div>
       <p className="small muted">
-        {data.google.oauth_app ? <Badge tone="green">Google-App vorhanden</Badge> : <Badge tone="yellow">Google-App fehlt</Badge>} Die Google-App (OAuth-Client) trägst du unter <Link to="agency/integrations">Agentur → Integrationen</Link> ein; dort muss zusätzlich diese Weiterleitungs-URI stehen und der Bereich „Google Ads API“ aktiviert sein:
-      </p>
+        {data.google.oauth_app ? <Badge tone="green">{tx("Google-App vorhanden")}</Badge> : <Badge tone="yellow">{tx("Google-App fehlt")}</Badge>} {tx("Die Google-App (OAuth-Client) trägst du unter")}<Link to="agency/integrations">{tx("Agentur → Integrationen")}</Link> {tx("ein; dort muss zusätzlich diese Weiterleitungs-URI stehen und der Bereich „Google Ads API“ aktiviert sein:")}</p>
       {data.google.redirect_uris.map((u: string) => (
         <CodeBox key={u} text={u} />
       ))}
       <div className="actions" style={{ marginTop: 12 }}>
         <button className="btn" onClick={save} disabled={!Object.keys(f).length}>
-          Speichern
-        </button>
-        <button className="btn ghost" onClick={async () => confirmAsk('Neues Verifizierungs-Token erzeugen? Es muss dann auch bei Meta eingetragen werden.') && (await act(() => api.put('/api/ads/agency', { meta: { regenerate_verify_token: true } }), 'Neues Token'), reload())}>
-          Verifizierungs-Token erneuern
-        </button>
+          {tx("Speichern")}</button>
+        <button className="btn ghost" onClick={async () => confirmAsk(tx('Neues Verifizierungs-Token erzeugen? Es muss dann auch bei Meta eingetragen werden.')) && (await act(() => api.put('/api/ads/agency', { meta: { regenerate_verify_token: true } }), tx('Neues Token')), reload())}>
+          {tx("Verifizierungs-Token erneuern")}</button>
       </div>
     </div>
   );

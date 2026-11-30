@@ -132,6 +132,7 @@ export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, onl
   const calls = [];
   const literals = new Set();
   const untranslated = [];
+  const spans = [];
   // Names bound to a translator (const t = useT('x'); const tc = tr('core')).
   const findTranslators = (n) => {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && ts.isCallExpression(n.initializer) && ['useT', 'tr'].includes(calleeName(n.initializer.expression))) translators.add(n.name.text);
@@ -159,6 +160,7 @@ export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, onl
     // examples and code-like values: import-2026, smtp.example.com, +49…, https://…
     if (/^[a-z0-9._@:/+#=?&%~…-]+$/.test(s) || /^<[a-z][\s\S]*>$/i.test(s) || /^[{[]["{[]/.test(s)) return;
     untranslated.push({ line: lineOf(sf, node), text: s, why });
+    spans.push({ start: node.getStart(sf), end: node.getEnd(), text: s, why, isJsx: ts.isJsxText(node), isTpl: ts.isTemplateExpression(node) });
   };
 
   /** Where a literal sits: in an attribute, a call argument, rendered directly, or as a plain value. */
@@ -225,7 +227,7 @@ export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, onl
     n.forEachChild(visit);
   };
   visit(sf);
-  return { calls, literals, untranslated };
+  return { calls, literals, untranslated, spans };
 }
 
 const walk = (dir, root) =>

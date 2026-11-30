@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Badge, Modal } from '../ui';
 
@@ -45,7 +46,8 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function PlatformBadge({ platform }: { platform: string }) {
-  return <Badge tone={platform === 'meta' ? 'blue' : 'purple'}>{PLATFORM_LABEL[platform as Platform] ?? platform}</Badge>;
+  const tx = useT('ads');
+  return <Badge tone={platform === 'meta' ? 'blue' : 'purple'}>{tx(PLATFORM_LABEL[platform as Platform] ?? platform)}</Badge>;
 }
 
 export interface Spec {

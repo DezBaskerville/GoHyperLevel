@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useState } from 'react';
 import { api, dt } from '../api';
 import { Badge, Check, Field, Input, Link, Modal, Spinner, act, useLoad } from '../ui';
@@ -27,6 +28,7 @@ const HINT: Record<string, string> = {
 };
 
 export function GoogleConversions() {
+  const tx = useT('ads');
   const st = useLoad(() => api.get<Json>('/api/ads/conversions'), []);
   const log = useLoad(() => api.get<Json[]>('/api/ads/conversions/log?limit=50'), []);
   const [f, setF] = useState<Json | null>(null);
@@ -51,19 +53,17 @@ export function GoogleConversions() {
   return (
     <div className="card gconv" data-tour="ads-gconv">
       <div className="gconv-head">
-        <h2 style={{ margin: 0 }}>Google Ads: Offline-Conversions</h2>
-        {!s.google.connected ? <Badge>Google Ads nicht verbunden</Badge> : s.enabled ? <Badge tone={s.last_error ? 'red' : 'green'}>{s.last_error ? 'Fehler' : 'aktiv'}</Badge> : <Badge>aus</Badge>}
+        <h2 style={{ margin: 0 }}>{tx("Google Ads: Offline-Conversions")}</h2>
+        {!s.google.connected ? <Badge>{tx("Google Ads nicht verbunden")}</Badge> : s.enabled ? <Badge tone={s.last_error ? 'red' : 'green'}>{s.last_error ? tx('Fehler') : 'aktiv'}</Badge> : <Badge>aus</Badge>}
       </div>
       <p className="muted small">
-        Gewonnene Deals, Formulare, Termine und bezahlte Rechnungen gehen als Conversion an Google zurück – mit der Klick-ID (gclid, gbraid, wbraid) des Kontakts und auf Wunsch als erweiterte Conversions für Leads (E-Mail und Telefon nur als SHA-256-Hash). <strong>Nur Kontakte mit Einwilligung für Marketing</strong> (Einwilligungen → Tracking & Cookies) werden hochgeladen.
-      </p>
+        {tx("Gewonnene Deals, Formulare, Termine und bezahlte Rechnungen gehen als Conversion an Google zurück – mit der Klick-ID (gclid, gbraid, wbraid) des Kontakts und auf Wunsch als erweiterte Conversions für Leads (E-Mail und Telefon nur als SHA-256-Hash).")}<strong>{tx("Nur Kontakte mit Einwilligung für Marketing")}</strong> {tx("(Einwilligungen → Tracking & Cookies) werden hochgeladen.")}</p>
       {!s.google.connected && (
         <p className="small">
-          Zuerst Google Ads verbinden: <Link to="ads/connections">Anzeigen → Verbindungen</Link> (oder oben unter „Google Ads“ die Zugangsdaten eintragen).
-        </p>
+          {tx("Zuerst Google Ads verbinden:")}<Link to="ads/connections">{tx("Anzeigen → Verbindungen")}</Link> {tx("(oder oben unter „Google Ads“ die Zugangsdaten eintragen).")}</p>
       )}
       {s.last_error && <p className="small" style={{ color: 'var(--red)' }}>{s.last_error}</p>}
-      <Check checked={enabled} onChange={setEnabled} label="Conversions automatisch hochladen" />
+      <Check checked={enabled} onChange={setEnabled} label={tx("Conversions automatisch hochladen")} />
       <div className="gconv-events">
         {(s.events as Json[]).map((e) => {
           const ev = f.events[e.key];
@@ -71,60 +71,57 @@ export function GoogleConversions() {
             <div key={e.key} className="gconv-event">
               <Check checked={!!ev.enabled} onChange={(v) => setEvent(e.key, { enabled: v })} label={e.label} />
               <div className="grid2">
-                <Field label="Conversion-Aktion" hint={`customers/${s.google.customer_id || '1234567890'}/conversionActions/… oder nur die ID`}>
-                  <Input value={ev.action} onChange={(v) => setEvent(e.key, { action: v })} placeholder="z. B. 987654321" />
+                <Field label={tx("Conversion-Aktion")} hint={tx("customers/{v0}/conversionActions/… oder nur die ID", { v0: (s.google.customer_id || '1234567890') })}>
+                  <Input value={ev.action} onChange={(v) => setEvent(e.key, { action: v })} placeholder={tx("z. B. 987654321")} />
                 </Field>
                 {(e.key === 'form_submitted' || e.key === 'booking') && (
-                  <Field label="Wert (optional)" hint={HINT[e.key]}>
+                  <Field label={tx("Wert (optional)")} hint={tx(HINT[e.key])}>
                     <Input value={ev.value || ''} onChange={(v) => setEvent(e.key, { value: v })} inputMode="decimal" placeholder="0" />
                   </Field>
                 )}
                 {e.key === 'form_submitted' && (
-                  <Field label="Nur diese Formulare (optional)">
-                    <Input value={(ev.form_ids ?? []).join(', ')} onChange={(v) => setEvent(e.key, { form_ids: v })} placeholder="alle Formulare" />
+                  <Field label={tx("Nur diese Formulare (optional)")}>
+                    <Input value={(ev.form_ids ?? []).join(', ')} onChange={(v) => setEvent(e.key, { form_ids: v })} placeholder={tx("alle Formulare")} />
                   </Field>
                 )}
               </div>
-              {(e.key === 'deal_won' || e.key === 'invoice_paid') && <p className="muted small">{HINT[e.key]}</p>}
+              {(e.key === 'deal_won' || e.key === 'invoice_paid') && <p className="muted small">{tx(HINT[e.key])}</p>}
             </div>
           );
         })}
       </div>
-      <Check checked={!!f.enhanced_leads} onChange={(v) => setF({ ...f, enhanced_leads: v })} label="Erweiterte Conversions für Leads: gehashte E-Mail/Telefon mitsenden (auch Leads ohne Klick-ID)" />
+      <Check checked={!!f.enhanced_leads} onChange={(v) => setF({ ...f, enhanced_leads: v })} label={tx("Erweiterte Conversions für Leads: gehashte E-Mail/Telefon mitsenden (auch Leads ohne Klick-ID)")} />
       <div className="grid2">
-        <Field label="Währung, wenn nichts angegeben ist">
+        <Field label={tx("Währung, wenn nichts angegeben ist")}>
           <Input value={f.currency} onChange={(v) => setF({ ...f, currency: v })} maxLength={3} />
         </Field>
       </div>
       <div className="actions gconv-actions">
         <button className="btn" disabled={!!busy} onClick={async () => (await run('save', () => api.put('/api/ads/conversions', { enabled, config: f }), 'Gespeichert')) && (st.reload(), log.reload())}>
-          Speichern
-        </button>
+          {tx("Speichern")}</button>
         <button className="btn secondary" disabled={!!busy || !s.google.connected} onClick={async () => {
           const r = await run('check', () => api.post<Json>('/api/ads/conversions/validate'));
           if (r) setCheck(r);
         }}>
-          Prüflauf (validate_only)
-        </button>
+          {tx("Prüflauf (validate_only)")}</button>
         {s.enabled && (
           <button className="btn secondary" disabled={!!busy} onClick={async () => (await run('run', () => api.post('/api/ads/conversions/run'), 'Warteschlange abgearbeitet')) && (st.reload(), log.reload())}>
-            Jetzt hochladen
-          </button>
+            {tx("Jetzt hochladen")}</button>
         )}
       </div>
       <p className="muted small">
-        {counts.sent ?? 0} hochgeladen · {(counts.pending ?? 0) + (counts.retry ?? 0)} wartend · {counts.failed ?? 0} Fehler · {counts.blocked ?? 0} ohne Einwilligung{s.last_run_at ? ` · zuletzt ${dt(s.last_run_at)}` : ''}
+        {counts.sent ?? 0} {tx("hochgeladen ·")}{(counts.pending ?? 0) + (counts.retry ?? 0)} {tx("wartend ·")}{counts.failed ?? 0} {tx("Fehler ·")}{counts.blocked ?? 0} {tx("ohne Einwilligung")}{s.last_run_at ? tx(" · zuletzt {v0}", { v0: (dt(s.last_run_at)) }) : ''}
       </p>
       {(log.data ?? []).length > 0 && (
         <details className="gconv-log">
-          <summary>Protokoll ({log.data!.length})</summary>
+          <summary>{tx("Protokoll (")}{log.data!.length})</summary>
           <div className="table-wrap">
             <table className="t">
               <thead>
                 <tr>
-                  <th>Zeit</th>
-                  <th>Ereignis</th>
-                  <th>Kontakt</th>
+                  <th>{tx("Zeit")}</th>
+                  <th>{tx("Ereignis")}</th>
+                  <th>{tx("Kontakt")}</th>
                   <th>Status</th>
                   <th />
                 </tr>
@@ -144,9 +141,8 @@ export function GoogleConversions() {
                     </td>
                     <td>
                       {['failed', 'retry', 'blocked', 'skipped'].includes(l.status) && (
-                        <button className="btn secondary" disabled={!!busy} onClick={async () => (await run(`r${l.id}`, () => api.post(`/api/ads/conversions/${l.id}/retry`), 'Neuer Versuch')) && log.reload()}>
-                          Erneut
-                        </button>
+                        <button className="btn secondary" disabled={!!busy} onClick={async () => (await run(`r${l.id}`, () => api.post(`/api/ads/conversions/${l.id}/retry`), tx('Neuer Versuch'))) && log.reload()}>
+                          {tx("Erneut")}</button>
                       )}
                     </td>
                   </tr>
@@ -157,13 +153,13 @@ export function GoogleConversions() {
         </details>
       )}
       {check && (
-        <Modal title="Prüflauf bei Google" onClose={() => setCheck(null)}>
-          <p>{check.ok ? 'Google hat alles akzeptiert – im Prüflauf wird nichts gespeichert.' : 'Google meldet Probleme (im Prüflauf wird nichts gespeichert):'}</p>
-          {check.sample && <p className="muted small">Keine wartenden Conversions – geprüft wurde ein Beispiel mit einer Test-E-Mail.</p>}
+        <Modal title={tx("Prüflauf bei Google")} onClose={() => setCheck(null)}>
+          <p>{check.ok ? tx('Google hat alles akzeptiert – im Prüflauf wird nichts gespeichert.') : tx('Google meldet Probleme (im Prüflauf wird nichts gespeichert):')}</p>
+          {check.sample && <p className="muted small">{tx("Keine wartenden Conversions – geprüft wurde ein Beispiel mit einer Test-E-Mail.")}</p>}
           <ul className="gconv-check">
             {(check.results as Json[]).map((r, i) => (
               <li key={i}>
-                <Badge tone={r.ok ? 'green' : 'red'}>{r.ok ? 'ok' : r.code || 'Fehler'}</Badge> {r.order_id} {r.message && <span className="muted small">– {r.message}</span>}
+                <Badge tone={r.ok ? 'green' : 'red'}>{r.ok ? 'ok' : r.code || tx('Fehler')}</Badge> {r.order_id} {r.message && <span className="muted small">– {r.message}</span>}
               </li>
             ))}
           </ul>

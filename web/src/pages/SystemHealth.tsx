@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect } from 'react';
 import { api, dt } from '../api';
 import { Badge, Empty, Spinner, useLoad } from '../ui';
@@ -53,6 +54,7 @@ function Stat({ label, value, sub, badge }: { label: string; value: string; sub?
 }
 
 export function SystemHealth() {
+  const tx = useT('more');
   const m = useLoad(() => api.get<Metrics>('/api/admin/metrics'));
   useEffect(() => {
     const t = setInterval(() => void m.reload(), 15_000);
@@ -67,37 +69,36 @@ export function SystemHealth() {
   return (
     <div data-tour="system-health">
       <p className="muted" style={{ marginTop: 0 }}>
-        Wie gut der Server gerade läuft. Langsame Anfragen (über {d.requests.slow_ms} ms) werden gezählt – nur mit der Route, nie mit Inhalten.
-      </p>
+        {tx("Wie gut der Server gerade läuft. Langsame Anfragen (über")}{d.requests.slow_ms} {tx("ms) werden gezählt – nur mit der Route, nie mit Inhalten.")}</p>
       <SortableGrid id="system-stats" className="grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 12, marginBottom: 18 }} data-tour="system-stats">
-        <Stat label="Event-Loop-Verzögerung p99" value={`${loop.p99_ms} ms`} sub={`Maximal ${loop.max_ms} ms · Auslastung ${Math.round(loop.utilization * 100)} %`} badge={tone(loop.p99_ms, 50, 200)} />
-        <Stat label="Speicher (RSS)" value={`${d.memory_mb.rss} MB`} sub={`Heap ${d.memory_mb.heap_used} / ${d.memory_mb.heap_total} MB`} />
-        <Stat label="Datenbank" value={`${d.database.file_mb} MB`} sub={`WAL ${d.database.wal_mb} MB`} />
-        <Stat label="Anfragen seit Start" value={n(d.requests.total)} sub={`Laufzeit ${uptime(d.uptime_s)} · Node ${d.node}`} />
+        <Stat label={tx("Event-Loop-Verzögerung p99")} value={`${loop.p99_ms} ms`} sub={tx("Maximal {v0} ms · Auslastung {v1} %", { v0: (loop.max_ms), v1: (Math.round(loop.utilization * 100)) })} badge={tone(loop.p99_ms, 50, 200)} />
+        <Stat label={tx("Speicher (RSS)")} value={`${d.memory_mb.rss} MB`} sub={tx("Heap {v0} / {v1} MB", { v0: (d.memory_mb.heap_used), v1: (d.memory_mb.heap_total) })} />
+        <Stat label={tx("Datenbank")} value={`${d.database.file_mb} MB`} sub={tx("WAL {v0} MB", { v0: (d.database.wal_mb) })} />
+        <Stat label={tx("Anfragen seit Start")} value={n(d.requests.total)} sub={tx("Laufzeit {v0} · Node {v1}", { v0: (uptime(d.uptime_s)), v1: (d.node) })} />
       </SortableGrid>
 
-      <h3>Datenmenge</h3>
+      <h3>{tx("Datenmenge")}</h3>
       <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 18 }} data-tour="system-rows">
         {Object.entries(d.database.rows).map(([k, v]) => (
           <Badge key={k}>
-            {LABELS[k] ?? k}: {n(v)}
+            {tx(LABELS[k] ?? k)}: {n(v)}
           </Badge>
         ))}
       </div>
 
-      <h3>Langsamste Routen</h3>
+      <h3>{tx("Langsamste Routen")}</h3>
       {!d.requests.top_routes.length ? (
-        <Empty>Noch keine Anfragen.</Empty>
+        <Empty>{tx("Noch keine Anfragen.")}</Empty>
       ) : (
         <div className="table-wrap" data-tour="system-routes">
           <table className="t">
             <thead>
               <tr>
-                <th>Route</th>
-                <th>Anfragen</th>
-                <th>Ø ms</th>
-                <th>Max ms</th>
-                <th>Langsam</th>
+                <th>{tx("Route")}</th>
+                <th>{tx("Anfragen")}</th>
+                <th>{tx("Ø ms")}</th>
+                <th>{tx("Max ms")}</th>
+                <th>{tx("Langsam")}</th>
               </tr>
             </thead>
             <tbody>
@@ -121,7 +122,7 @@ export function SystemHealth() {
 
       {!!d.requests.slow.length && (
         <>
-          <h3>Letzte langsame Anfragen</h3>
+          <h3>{tx("Letzte langsame Anfragen")}</h3>
           <div className="table-wrap">
             <table className="t">
               <tbody>
@@ -145,19 +146,19 @@ export function SystemHealth() {
         </>
       )}
 
-      <h3>Hintergrund-Jobs</h3>
+      <h3>{tx("Hintergrund-Jobs")}</h3>
       {!d.jobs.length ? (
-        <Empty>Der Scheduler hat noch nicht gelaufen.</Empty>
+        <Empty>{tx("Der Scheduler hat noch nicht gelaufen.")}</Empty>
       ) : (
         <div className="table-wrap" data-tour="system-jobs">
           <table className="t">
             <thead>
               <tr>
-                <th>Modul</th>
-                <th>Läufe</th>
-                <th>Ø ms</th>
-                <th>Max ms</th>
-                <th>Zuletzt ms</th>
+                <th>{tx("Modul")}</th>
+                <th>{tx("Läufe")}</th>
+                <th>{tx("Ø ms")}</th>
+                <th>{tx("Max ms")}</th>
+                <th>{tx("Zuletzt ms")}</th>
               </tr>
             </thead>
             <tbody>
@@ -179,22 +180,21 @@ export function SystemHealth() {
         </div>
       )}
 
-      <h3>Datenbank-Abfragen</h3>
+      <h3>{tx("Datenbank-Abfragen")}</h3>
       {!d.queries.enabled ? (
         <p className="muted small">
-          Die Abfrage-Messung ist aus. Mit <code>PGHL_SLOW_QUERY_MS=50</code> in der Umgebung werden Abfragen über 50 ms protokolliert (als Muster, ohne Werte).
-        </p>
+          {tx("Die Abfrage-Messung ist aus. Mit")}<code>{tx("PGHL_SLOW_QUERY_MS=50")}</code> {tx("in der Umgebung werden Abfragen über 50 ms protokolliert (als Muster, ohne Werte).")}</p>
       ) : !d.queries.top.length ? (
-        <Empty>Keine langsamen Abfragen (über {d.queries.slow_ms} ms).</Empty>
+        <Empty>{tx("Keine langsamen Abfragen (über")}{d.queries.slow_ms} {tx("ms).")}</Empty>
       ) : (
         <div className="table-wrap" data-tour="system-queries">
           <table className="t">
             <thead>
               <tr>
-                <th>Abfrage</th>
-                <th>Anzahl</th>
-                <th>Ø ms</th>
-                <th>Max ms</th>
+                <th>{tx("Abfrage")}</th>
+                <th>{tx("Anzahl")}</th>
+                <th>{tx("Ø ms")}</th>
+                <th>{tx("Max ms")}</th>
               </tr>
             </thead>
             <tbody>
@@ -213,7 +213,7 @@ export function SystemHealth() {
         </div>
       )}
 
-      <h3>SQLite</h3>
+      <h3>{tx("SQLite")}</h3>
       <p className="muted small" style={{ marginTop: 0 }}>
         {Object.entries(p)
           .filter(([k]) => ['journal_mode', 'synchronous', 'cache_size', 'temp_store', 'mmap_size'].includes(k))

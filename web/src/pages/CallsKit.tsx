@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { ReactNode } from 'react';
 import { currentLocation } from '../api';
 import { useSession } from '../session';
@@ -30,7 +31,7 @@ export function dur(sec: number | null | undefined): string {
 export async function uploadRaw<T = any>(path: string, file: File): Promise<T> {
   const r = await fetch(path, { method: 'POST', headers: { 'x-pghl': '1', 'x-location-id': currentLocation(), 'content-type': file.type || 'application/octet-stream' }, body: file, credentials: 'same-origin' });
   const data = (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : await r.text();
-  if (!r.ok) throw new Error((data && (data as any).error) || `Fehler ${r.status}`);
+  if (!r.ok) throw new Error((data && (data as any).error) || tr('calls')("Fehler {v0}", { v0: (r.status) }));
   return data as T;
 }
 
