@@ -1,3 +1,4 @@
+import { useT, tr } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Icon, type IconName } from '../icons';
@@ -40,6 +41,7 @@ const save = (name: string, data: unknown) => {
 };
 
 function Tile({ p, catalogue, onOpen, selected, label }: { p: Pick; catalogue: Catalogue | null; onOpen: () => void; selected?: boolean; label?: string }) {
+  const t = useT('boards');
   return (
     <button type="button" className={`bd-tile${selected ? ' on' : ''}`} onClick={onOpen} aria-pressed={selected} data-key={p.key}>
       <Mini cells={p.preview} accent={p.accent} catalogue={catalogue} />
@@ -49,8 +51,8 @@ function Tile({ p, catalogue, onOpen, selected, label }: { p: Pick; catalogue: C
         </b>
         <span>{p.description}</span>
         <span className="bd-tile-meta">
-          {p.widgets} Widgets
-          {p.item && p.item.scope === 'marketplace' && !p.item.mine ? ` · von ${p.item.author} · ${p.item.installs}× installiert` : ''}
+          {p.widgets} {t('Widgets')}
+          {p.item && p.item.scope === 'marketplace' && !p.item.mine ? t('· von {v0} · {v1}× installiert', { v0: (p.item.author), v1: (p.item.installs) }) : ''}
           {label ? ` · ${label}` : ''}
         </span>
       </span>
@@ -61,31 +63,32 @@ function Tile({ p, catalogue, onOpen, selected, label }: { p: Pick; catalogue: C
 /** Install a template (or start from a starter): a foreign Marktplatz template first shows exactly what it reads and shows. */
 export function useInstall() {
   return async (p: Pick, o: { name: string; scope: 'personal' | 'shared'; consent?: string[] }): Promise<BoardFull | undefined> => {
-    if (p.starter) return act(() => api.post<BoardFull>('/api/boards', { name: o.name, scope: o.scope, template: p.key }), 'Board angelegt');
-    return act(() => api.post<BoardFull>(`/api/board-templates/${p.key}/install`, { name: o.name, scope: o.scope, ...(o.consent ? { consent: o.consent } : {}) }), 'Board angelegt');
+    if (p.starter) return act(() => api.post<BoardFull>('/api/boards', { name: o.name, scope: o.scope, template: p.key }), tr('boards')('Board angelegt'));
+    return act(() => api.post<BoardFull>(`/api/board-templates/${p.key}/install`, { name: o.name, scope: o.scope, ...(o.consent ? { consent: o.consent } : {}) }), tr('boards')('Board angelegt'));
   };
 }
 
 /** "Neues Board": a name, where to start from, who sees it. */
 export function NewBoard({ catalogue, onClose, initial }: { catalogue: Catalogue | null; onClose: () => void; initial?: string }) {
+  const t = useT('boards');
   const { data, error } = useLoad(() => api.get<Listing>('/api/board-templates'), []);
   const [key, setKey] = useState(initial ?? '');
   const [name, setName] = useState('');
   const [scope, setScope] = useState<'personal' | 'shared'>('personal');
   const [busy, setBusy] = useState(false);
   const install = useInstall();
-  const blank: Pick = { key: '', starter: true, name: 'Leeres Board', description: 'Du fügst die Widgets selbst hinzu – oder sagst dem Board, was du sehen willst.', icon: 'boards', accent: '', widgets: 0, preview: [] };
+  const blank: Pick = { key: '', starter: true, name: t('Leeres Board'), description: t('Du fügst die Widgets selbst hinzu – oder sagst dem Board, was du sehen willst.'), icon: 'boards', accent: '', widgets: 0, preview: [] };
   const picks = [blank, ...(data?.starters ?? []).map(fromStarter), ...(data?.mine ?? []).map(fromTemplate)];
   const cur = picks.find((p) => p.key === key) ?? blank;
   return (
     <Modal
-      title="Neues Board"
+      title={t('Neues Board')}
       onClose={onClose}
       wide
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
           <button
             className="btn"
@@ -101,7 +104,7 @@ export function NewBoard({ catalogue, onClose, initial }: { catalogue: Catalogue
             }}
             data-tour="board-create"
           >
-            Board anlegen
+            {t('Board anlegen')}
           </button>
         </>
       }
@@ -111,32 +114,33 @@ export function NewBoard({ catalogue, onClose, initial }: { catalogue: Catalogue
           <Input value={name} onChange={setName} placeholder={cur.name} maxLength={80} autoFocus />
         </Field>
         <div className="field">
-          <span>Wer sieht es?</span>
-          <div className="chips" role="radiogroup" aria-label="Wer sieht es?">
+          <span>{t('Wer sieht es?')}</span>
+          <div className="chips" role="radiogroup" aria-label={t('Wer sieht es?')}>
             <button type="button" role="radio" aria-checked={scope === 'personal'} className={`chip${scope === 'personal' ? ' on' : ''}`} onClick={() => setScope('personal')}>
-              Nur ich
+              {t('Nur ich')}
             </button>
             <button type="button" role="radio" aria-checked={scope === 'shared'} className={`chip${scope === 'shared' ? ' on' : ''}`} onClick={() => setScope('shared')}>
-              Das Team
+              {t('Das Team')}
             </button>
           </div>
         </div>
       </div>
-      <h4 className="bd-h4">Womit starten?</h4>
+      <h4 className="bd-h4">{t('Womit starten?')}</h4>
       {error && <p className="bd-error">{error}</p>}
       {!data && !error && <Spinner />}
       <div className="bd-tiles">
         {picks.map((p) => (
-          <Tile key={p.key || 'blank'} p={p} catalogue={catalogue} selected={p.key === key} onOpen={() => setKey(p.key)} label={p.item ? 'eigene Vorlage' : undefined} />
+          <Tile key={p.key || 'blank'} p={p} catalogue={catalogue} selected={p.key === key} onOpen={() => setKey(p.key)} label={p.item ? t('eigene Vorlage') : undefined} />
         ))}
       </div>
-      <p className="muted small">Vorlagen aus dem Marktplatz findest du unter „Vorlagen“.</p>
+      <p className="muted small">{t('Vorlagen aus dem Marktplatz findest du unter „Vorlagen“.')}</p>
     </Modal>
   );
 }
 
 /** One template in detail: what it contains, what it reads, and the buttons that fit the person's rights. */
 function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Catalogue | null; onClose: () => void; onChanged: () => void }) {
+  const tx = useT('boards');
   const detail = useLoad(() => (p.starter ? Promise.resolve(null) : api.get<TemplateItem>(`/api/board-templates/${p.key}`)), [p.key]);
   const [name, setName] = useState(p.name);
   const [scope, setScope] = useState<'personal' | 'shared'>('personal');
@@ -159,26 +163,26 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
               <button
                 className="btn ghost danger-text"
                 onClick={async () => {
-                  if (!confirmAsk(`Vorlage „${p.name}“ löschen?`)) return;
-                  if (await act(() => api.del(`/api/board-templates/${p.key}`), 'Vorlage gelöscht')) {
+                  if (!confirmAsk(tx('Vorlage „{v0}“ löschen?', { v0: (p.name) }))) return;
+                  if (await act(() => api.del(`/api/board-templates/${p.key}`), tx('Vorlage gelöscht'))) {
                     onChanged();
                     onClose();
                   }
                 }}
               >
-                <Icon name="trash" size={14} /> Löschen
+                <Icon name="trash" size={14} /> {tx('Löschen')}
               </button>
               {t.scope === 'marketplace' && (
                 <button
                   className="btn secondary"
                   onClick={async () => {
-                    if (await act(() => api.post(`/api/board-templates/${p.key}/unpublish`, {}), 'Aus dem Marktplatz genommen')) {
+                    if (await act(() => api.post(`/api/board-templates/${p.key}/unpublish`, {}), tx('Aus dem Marktplatz genommen'))) {
                       onChanged();
                       onClose();
                     }
                   }}
                 >
-                  Aus dem Marktplatz nehmen
+                  {tx('Aus dem Marktplatz nehmen')}
                 </button>
               )}
             </>
@@ -194,7 +198,7 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
                 }
               }}
             >
-              <Icon name="download" size={14} /> Exportieren
+              <Icon name="download" size={14} /> {tx('Exportieren')}
             </button>
           )}
           <button
@@ -210,7 +214,7 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
               }
             }}
           >
-            Board daraus anlegen
+            {tx('Board daraus anlegen')}
           </button>
         </>
       }
@@ -221,8 +225,8 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
           {p.description && <p>{p.description}</p>}
           {t && (
             <p className="muted small">
-              {t.category_label} · Version {t.version} · von {t.author || 'unbekannt'}
-              {t.scope === 'marketplace' ? ` · ${t.installs}× installiert` : ''}
+              {t.category_label} {tx('· Version')} {t.version} {tx('· von')} {t.author || 'unbekannt'}
+              {t.scope === 'marketplace' ? tx('· {v0}× installiert', { v0: (t.installs) }) : ''}
             </p>
           )}
           {t?.items && (
@@ -235,17 +239,17 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
         </div>
       </div>
       <div className="grid2">
-        <Field label="Name des neuen Boards">
+        <Field label={tx('Name des neuen Boards')}>
           <Input value={name} onChange={setName} maxLength={80} />
         </Field>
         <div className="field">
-          <span>Wer sieht es?</span>
-          <div className="chips" role="radiogroup" aria-label="Wer sieht es?">
+          <span>{tx('Wer sieht es?')}</span>
+          <div className="chips" role="radiogroup" aria-label={tx('Wer sieht es?')}>
             <button type="button" role="radio" aria-checked={scope === 'personal'} className={`chip${scope === 'personal' ? ' on' : ''}`} onClick={() => setScope('personal')}>
-              Nur ich
+              {tx('Nur ich')}
             </button>
             <button type="button" role="radio" aria-checked={scope === 'shared'} className={`chip${scope === 'shared' ? ' on' : ''}`} onClick={() => setScope('shared')}>
-              Das Team
+              {tx('Das Team')}
             </button>
           </div>
         </div>
@@ -253,7 +257,7 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
       {detail.loading && !p.starter && <Spinner />}
       {review && (
         <>
-          <h4 className="bd-h4">{foreign ? 'Das macht diese Vorlage' : 'Prüfung'}</h4>
+          <h4 className="bd-h4">{foreign ? tx('Das macht diese Vorlage') : tx('Prüfung')}</h4>
           <ReviewList review={review} />
           {foreign && needs.length > 0 && (
             <div className="bd-consent">
@@ -262,7 +266,7 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
                   <li key={n.key}>{n.label}</li>
                 ))}
               </ul>
-              <Check checked={agree} onChange={setAgree} label="Ich habe das gelesen und möchte die Vorlage installieren." />
+              <Check checked={agree} onChange={setAgree} label={tx('Ich habe das gelesen und möchte die Vorlage installieren.')} />
             </div>
           )}
         </>
@@ -273,6 +277,7 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
 
 /** The "Vorlagen" tab: starters, own templates and – for everyone in the installation – the Marktplatz. */
 export function Gallery({ catalogue }: { catalogue: Catalogue | null }) {
+  const t = useT('boards');
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
   const [open, setOpen] = useState<Pick | null>(null);
@@ -301,11 +306,11 @@ export function Gallery({ catalogue }: { catalogue: Catalogue | null }) {
       <div className="bd-picker-bar">
         <label className="bd-search">
           <Icon name="search" size={15} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Vorlagen suchen" aria-label="Vorlagen suchen" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Vorlagen suchen')} aria-label={t('Vorlagen suchen')} />
         </label>
-        <div className="chips" role="group" aria-label="Kategorie">
+        <div className="chips" role="group" aria-label={t('Kategorie')}>
           <button type="button" className={`chip${cat === '' ? ' on' : ''}`} onClick={() => setCat('')}>
-            Alle
+            {t('Alle')}
           </button>
           {data?.categories.map((c) => (
             <button key={c.key} type="button" className={`chip${cat === c.key ? ' on' : ''}`} onClick={() => setCat(cat === c.key ? '' : c.key)}>
@@ -314,7 +319,7 @@ export function Gallery({ catalogue }: { catalogue: Catalogue | null }) {
           ))}
         </div>
         <button type="button" className="btn secondary small" onClick={() => file.current?.click()}>
-          <Icon name="upload" size={14} /> Vorlage importieren
+          <Icon name="upload" size={14} /> {t('Vorlage importieren')}
         </button>
         <input
           ref={file}
@@ -326,8 +331,8 @@ export function Gallery({ catalogue }: { catalogue: Catalogue | null }) {
             e.target.value = '';
             if (!f) return;
             try {
-              const t = await api.post<TemplateItem & { integrity_ok?: boolean }>('/api/board-templates/import', { bundle: JSON.parse(await f.text()) });
-              toast(t.integrity_ok === false ? `„${t.name}“ importiert – die Prüfsumme stimmt nicht, die Datei wurde verändert.` : `„${t.name}“ importiert`);
+              const imported = await api.post<TemplateItem & { integrity_ok?: boolean }>('/api/board-templates/import', { bundle: JSON.parse(await f.text()) });
+              toast(imported.integrity_ok === false ? t('„{v0}“ importiert – die Prüfsumme stimmt nicht, die Datei wurde verändert.', { v0: (imported.name) }) : t('„{v0}“ importiert', { v0: (imported.name) }));
               reload();
             } catch (err) {
               toastError(err);
@@ -339,10 +344,10 @@ export function Gallery({ catalogue }: { catalogue: Catalogue | null }) {
       {loading && !data && <Spinner />}
       {data && (
         <>
-          {section('Zum Starten', data.starters.map(fromStarter))}
-          {section('Meine Vorlagen', data.mine.map(fromTemplate), 'Nur in diesem Sub-Account sichtbar – oder im Marktplatz veröffentlicht.')}
-          {section(`Aus dem ${data.names.marktplatz}`, data.marketplace.map(fromTemplate), 'Von anderen Sub-Accounts dieser Installation veröffentlicht. Vor dem Installieren siehst du, was eine Vorlage liest und zeigt.')}
-          {none && <Empty>Keine Vorlage passt zu deiner Suche.</Empty>}
+          {section(t('Zum Starten'), data.starters.map(fromStarter))}
+          {section('Meine Vorlagen', data.mine.map(fromTemplate), t('Nur in diesem Sub-Account sichtbar – oder im Marktplatz veröffentlicht.'))}
+          {section(t('Aus dem {place}', { place: data.names.marktplatz }), data.marketplace.map(fromTemplate), t('Von anderen Sub-Accounts dieser Installation veröffentlicht. Vor dem Installieren siehst du, was eine Vorlage liest und zeigt.'))}
+          {none && <Empty>{t('Keine Vorlage passt zu deiner Suche.')}</Empty>}
         </>
       )}
       {open && <Detail p={open} catalogue={catalogue} onClose={() => setOpen(null)} onChanged={reload} />}

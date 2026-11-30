@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, currentLocation } from '../api';
 import { toastError } from '../ui';
@@ -73,7 +74,7 @@ export function useBoard(id: string) {
         if (!mine) setLive({ summary: d.summary, actor: d.actor, via: d.via, at: Date.now(), mine: false });
       });
       es.addEventListener('deleted', () => {
-        setError('Dieses Board wurde gelöscht.');
+        setError(tr('boards')('Dieses Board wurde gelöscht.'));
         es?.close();
       });
       es.addEventListener('access', () => void load());

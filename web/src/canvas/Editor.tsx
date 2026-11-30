@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { api } from '../api';
 import { act, navigate, toast, toastError } from '../ui';
@@ -132,6 +133,7 @@ const Scene = memo(function Scene({ tree, byId, cards, editingId, dark, rev, x1,
 });
 
 export function Editor({ store, board: initial, onBack }: { store: BoardStore; board: BoardMeta; onBack: () => void }) {
+  const tx = useT('canvas');
   const session = useSession();
   const rev = useSyncExternalStore(store.subscribe, store.getRev);
   const [board, setBoard] = useState(initial);
@@ -299,7 +301,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
   useEffect(() => {
     store.onBoard = (b) => setBoard((cur) => ({ ...cur, ...b, access: cur.access }));
     store.onDeleted = () => {
-      toast('Dieses Board wurde gelöscht');
+      toast(tx('Dieses Board wurde gelöscht'));
       onBack();
     };
     store.onReload = () => void store.catchUp();
@@ -393,7 +395,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
   const cardOpen = (e: CanvasElement) => {
     const data = store.cards[cardKey(e.card!.kind, e.card!.id)];
     if (data?.url) navigate(data.url);
-    else toast(data?.error ?? 'Datensatz wird geladen …');
+    else toast(data?.error ?? tx('Datensatz wird geladen …'));
   };
 
   const editingRef = useRef(editing);
@@ -406,7 +408,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
     setEditing(null);
     const e = byId.get(ed.id);
     if (!e) return;
-    if (e.type === 'frame') return void store.update({ [e.id]: { name: ed.value.trim() || 'Rahmen' } });
+    if (e.type === 'frame') return void store.update({ [e.id]: { name: ed.value.trim() || tx('Rahmen') } });
     if (ed.isNew) {
       // a new text/note was added without history: an empty text is dropped, otherwise creation + text are one undo step
       if (e.type === 'text' && !ed.value.trim()) return void store.remove([e.id], { history: false });
@@ -1263,26 +1265,26 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
     const has = selected.length > 0;
     const items: ([string, () => void, string?] | null)[] = [];
     if (has) {
-      items.push(['Kopieren', () => document.execCommand('copy'), 'Strg C']);
-      if (!readOnly) items.push(['Ausschneiden', () => document.execCommand('cut'), 'Strg X'], ['Duplizieren', () => setSelection(duplicate(store, selection)), 'Strg D'], ['Löschen', deleteSel, 'Entf']);
+      items.push([tx('Kopieren'), () => document.execCommand('copy'), tx('Strg C')]);
+      if (!readOnly) items.push([tx('Ausschneiden'), () => document.execCommand('cut'), tx('Strg X')], [tx('Duplizieren'), () => setSelection(duplicate(store, selection)), tx('Strg D')], [tx('Löschen'), deleteSel, tx('Entf')]);
       items.push(null);
       if (!readOnly) {
-        items.push(['Ganz nach vorne', () => reorder(store, selection, 'front'), 'Strg ]'], ['Nach vorne', () => reorder(store, selection, 'up'), ']'], ['Nach hinten', () => reorder(store, selection, 'down'), '['], ['Ganz nach hinten', () => reorder(store, selection, 'back'), 'Strg [']);
+        items.push([tx('Ganz nach vorne'), () => reorder(store, selection, 'front'), 'Strg ]'], [tx('Nach vorne'), () => reorder(store, selection, 'up'), ']'], [tx('Nach hinten'), () => reorder(store, selection, 'down'), '['], [tx('Ganz nach hinten'), () => reorder(store, selection, 'back'), 'Strg [']);
         items.push(null);
-        if (selected.length > 1) items.push(['Gruppieren', () => group(store, selection), 'Strg G']);
-        if (selected.some((x) => x.groupIds?.length)) items.push(['Gruppierung aufheben', () => ungroup(store, selection), 'Strg ⇧ G']);
-        items.push([selected.every((x) => x.locked) ? 'Entsperren' : 'Sperren', toggleLock, 'Strg L']);
-        if (selected.length > 1) items.push(['Links ausrichten', () => align(store, selection, 'left')], ['Mittig ausrichten', () => align(store, selection, 'hcenter')], ['Oben ausrichten', () => align(store, selection, 'top')]);
-        if (selected.length > 2) items.push(['Horizontal verteilen', () => distribute(store, selection, 'h')], ['Vertikal verteilen', () => distribute(store, selection, 'v')]);
+        if (selected.length > 1) items.push([tx('Gruppieren'), () => group(store, selection), tx('Strg G')]);
+        if (selected.some((x) => x.groupIds?.length)) items.push([tx('Gruppierung aufheben'), () => ungroup(store, selection), 'Strg ⇧ G']);
+        items.push([selected.every((x) => x.locked) ? tx('Entsperren') : tx('Sperren'), toggleLock, tx('Strg L')]);
+        if (selected.length > 1) items.push([tx('Links ausrichten'), () => align(store, selection, 'left')], [tx('Mittig ausrichten'), () => align(store, selection, 'hcenter')], [tx('Oben ausrichten'), () => align(store, selection, 'top')]);
+        if (selected.length > 2) items.push([tx('Horizontal verteilen'), () => distribute(store, selection, 'h')], [tx('Vertikal verteilen'), () => distribute(store, selection, 'v')]);
         items.push(null);
-        if (selected.some((x) => (x.text ?? '').trim() && x.type !== 'card')) items.push(['Als Aufgabe anlegen', () => convert('task')], ['Als Deal anlegen', () => setDialog({ kind: 'deal', data: { ids: selection } })]);
+        if (selected.some((x) => (x.text ?? '').trim() && x.type !== 'card')) items.push([tx('Als Aufgabe anlegen'), () => convert('task')], [tx('Als Deal anlegen'), () => setDialog({ kind: 'deal', data: { ids: selection } })]);
       }
-      items.push(['Kommentieren', () => (setCommentAt({ x: menu!.world[0], y: menu!.world[1], elementId: selection[0] }), setPanels((p) => ({ ...p, comments: true })))]);
+      items.push([tx('Kommentieren'), () => (setCommentAt({ x: menu!.world[0], y: menu!.world[1], elementId: selection[0] }), setPanels((p) => ({ ...p, comments: true })))]);
       items.push(['Auswahl exportieren …', () => setDialog({ kind: 'export', data: { scope: 'selection' } })]);
-      items.push(['Auswahl einpassen', () => zoomTo(selection), '⇧ 2']);
+      items.push([tx('Auswahl einpassen'), () => zoomTo(selection), '⇧ 2']);
     } else {
-      if (!readOnly) items.push(['Einfügen', () => void pasteFromMenu(), 'Strg V'], ['Vorlage einfügen …', () => setDialog({ kind: 'templates' })], ['CRM-Karte einfügen …', () => setDialog({ kind: 'crm' })], ['Bild einfügen …', () => setDialog({ kind: 'media' })], null);
-      items.push(['Alles auswählen', () => setSelection(store.ordered.filter((x) => !x.frameId).map((x) => x.id)), 'Strg A'], ['Alles einpassen', () => zoomTo(), '⇧ 1'], ['Kommentar hier', () => (setCommentAt({ x: menu!.world[0], y: menu!.world[1], elementId: null }), setPanels((p) => ({ ...p, comments: true })))]);
+      if (!readOnly) items.push([tx('Einfügen'), () => void pasteFromMenu(), tx('Strg V')], [tx('Vorlage einfügen …'), () => setDialog({ kind: 'templates' })], [tx('CRM-Karte einfügen …'), () => setDialog({ kind: 'crm' })], [tx('Bild einfügen …'), () => setDialog({ kind: 'media' })], null);
+      items.push([tx('Alles auswählen'), () => setSelection(store.ordered.filter((x) => !x.frameId).map((x) => x.id)), tx('Strg A')], [tx('Alles einpassen'), () => zoomTo(), '⇧ 1'], [tx('Kommentar hier'), () => (setCommentAt({ x: menu!.world[0], y: menu!.world[1], elementId: null }), setPanels((p) => ({ ...p, comments: true })))]);
     }
     return items;
   }
@@ -1300,7 +1302,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
     const ids = selected.filter((x) => (x.text ?? '').trim() && x.type !== 'card').map((x) => x.id);
     if (!ids.length) return;
     await store.flush();
-    const r = await act(() => api.post(`/api/canvas/${board.id}/convert`, { element_ids: ids, to, clientId: store.clientId }), `${ids.length === 1 ? 'Aufgabe' : `${ids.length} Aufgaben`} angelegt – als Live-Karte auf dem Board`);
+    const r = await act(() => api.post(`/api/canvas/${board.id}/convert`, { element_ids: ids, to, clientId: store.clientId }), tx('{v0} angelegt – als Live-Karte auf dem Board', { v0: (ids.length === 1 ? 'Aufgabe' : `${ids.length} Aufgaben`) }));
     if (r) await catchUpCreated();
   };
 
@@ -1311,28 +1313,28 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
   return (
     <div className={`cv${dark ? ' cv-dark' : ''}`} data-tour="canvas-editor">
       <header className="cv-head" data-tour="canvas-head">
-        <button className="icon-btn" onClick={onBack} aria-label="Zurück zu allen Boards" title="Alle Boards">
+        <button className="icon-btn" onClick={onBack} aria-label={tx('Zurück zu allen Boards')} title={tx('Alle Boards')}>
           <Icon name="up" style={{ transform: 'rotate(-90deg)' }} />
         </button>
-        <input className="cv-title" value={board.name} readOnly={readOnly} onChange={(e) => setBoard({ ...board, name: e.target.value })} onBlur={() => !readOnly && board.name.trim() && saveBoard({ name: board.name.trim() })} aria-label="Name des Boards" />
-        {readOnly && <span className="badge gray">Nur ansehen</span>}
-        <span className={`cv-status ${store.status}`} title={store.status === 'offline' ? 'Keine Verbindung – Änderungen werden gesendet, sobald sie wieder da ist' : store.status === 'saving' ? 'Speichert …' : 'Gespeichert, live verbunden'}>
-          {store.status === 'offline' ? 'Offline' : store.status === 'saving' ? 'Speichert …' : 'Live'}
+        <input className="cv-title" value={board.name} readOnly={readOnly} onChange={(e) => setBoard({ ...board, name: e.target.value })} onBlur={() => !readOnly && board.name.trim() && saveBoard({ name: board.name.trim() })} aria-label={tx('Name des Boards')} />
+        {readOnly && <span className="badge gray">{tx('Nur ansehen')}</span>}
+        <span className={`cv-status ${store.status}`} title={store.status === 'offline' ? tx('Keine Verbindung – Änderungen werden gesendet, sobald sie wieder da ist') : store.status === 'saving' ? tx('Speichert …') : tx('Gespeichert, live verbunden')}>
+          {store.status === 'offline' ? tx('Offline') : store.status === 'saving' ? tx('Speichert …') : tx('Live')}
         </span>
         <CanvasPeople people={people} following={following} onFollow={setFollowing} />
         <div className="cv-head-actions">
-          <button className={`btn small secondary${panels.comments ? ' on' : ''}`} onClick={() => setPanels((p) => ({ ...p, comments: !p.comments }))} data-tour="canvas-comments" title="Kommentare">
+          <button className={`btn small secondary${panels.comments ? ' on' : ''}`} onClick={() => setPanels((p) => ({ ...p, comments: !p.comments }))} data-tour="canvas-comments" title={tx('Kommentare')}>
             <Icon name="chat" /> <span className="cv-hide-sm">{store.comments.filter((c) => !c.resolved_at && !c.parent_id).length || ''}</span>
           </button>
-          <button className="btn small secondary" onClick={() => setDialog({ kind: 'history' })} title="Versionen" data-tour="canvas-history">
+          <button className="btn small secondary" onClick={() => setDialog({ kind: 'history' })} title={tx('Versionen')} data-tour="canvas-history">
             <Icon name="schedule" />
           </button>
           <XrButton kind="canvas" id={board.id} name={board.name} />
-          <button className="btn small secondary" onClick={() => setDialog({ kind: 'export' })} aria-label="Export" data-tour="canvas-export">
-            <Icon name="download" /> <span className="cv-hide-sm">Export</span>
+          <button className="btn small secondary" onClick={() => setDialog({ kind: 'export' })} aria-label={tx('Export')} data-tour="canvas-export">
+            <Icon name="download" /> <span className="cv-hide-sm">{tx('Export')}</span>
           </button>
-          <button className="btn small" onClick={() => setDialog({ kind: 'share' })} aria-label="Teilen" data-tour="canvas-share">
-            <Icon name="link" /> <span className="cv-hide-sm">Teilen</span>
+          <button className="btn small" onClick={() => setDialog({ kind: 'share' })} aria-label={tx('Teilen')} data-tour="canvas-share">
+            <Icon name="link" /> <span className="cv-hide-sm">{tx('Teilen')}</span>
           </button>
         </div>
       </header>
@@ -1389,14 +1391,14 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
         {textEditor}
         {!ordered.length && !readOnly && (
           <div className="cv-empty" data-tour="canvas-empty">
-            <h2>Leeres Board</h2>
-            <p>Zeichne los (Werkzeuge oben), wähle eine Vorlage oder lass die KI etwas zeichnen.</p>
+            <h2>{tx('Leeres Board')}</h2>
+            <p>{tx('Zeichne los (Werkzeuge oben), wähle eine Vorlage oder lass die KI etwas zeichnen.')}</p>
             <div className="cv-empty-actions">
               <button className="btn" onClick={() => setDialog({ kind: 'templates' })}>
-                Vorlage wählen
+                {tx('Vorlage wählen')}
               </button>
               <button className="btn secondary" onClick={() => setAiOpen(true)}>
-                <Icon name="ai" /> KI zeichnen lassen
+                <Icon name="ai" /> {tx('KI zeichnen lassen')}
               </button>
             </div>
           </div>
@@ -1404,27 +1406,27 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
       </div>
       {!readOnly && <Toolbar api={apiObj} />}
       <div className="cv-bottom-left cv-panel" data-tour="canvas-zoom">
-        <button className="icon-btn" onClick={() => store.undo()} disabled={!store.canUndo() || readOnly} title="Rückgängig (Strg Z)" aria-label="Rückgängig">
+        <button className="icon-btn" onClick={() => store.undo()} disabled={!store.canUndo() || readOnly} title={tx('Rückgängig (Strg Z)')} aria-label={tx('Rückgängig')}>
           <Icon name="undo" />
         </button>
-        <button className="icon-btn" onClick={() => store.redo()} disabled={!store.canRedo() || readOnly} title="Wiederholen (Strg Y)" aria-label="Wiederholen">
+        <button className="icon-btn" onClick={() => store.redo()} disabled={!store.canRedo() || readOnly} title={tx('Wiederholen (Strg Y)')} aria-label={tx('Wiederholen')}>
           <Icon name="redo" />
         </button>
         <span className="cv-sep" />
-        <button className="icon-btn" onClick={() => zoomAt(1 / 1.25, size.w / 2, size.h / 2)} aria-label="Verkleinern">
+        <button className="icon-btn" onClick={() => zoomAt(1 / 1.25, size.w / 2, size.h / 2)} aria-label={tx('Verkleinern')}>
           −
         </button>
-        <button className="cv-zoom" onClick={() => zoomTo()} title="Alles einpassen (⇧ 1)">
+        <button className="cv-zoom" onClick={() => zoomTo()} title={tx('Alles einpassen (⇧ 1)')}>
           {Math.round(view.z * 100)} %
         </button>
-        <button className="icon-btn" onClick={() => zoomAt(1.25, size.w / 2, size.h / 2)} aria-label="Vergrößern">
+        <button className="icon-btn" onClick={() => zoomAt(1.25, size.w / 2, size.h / 2)} aria-label={tx('Vergrößern')}>
           +
         </button>
         <span className="cv-sep" />
-        <button className={`icon-btn${panels.layers ? ' on' : ''}`} onClick={() => setPanels((p) => ({ ...p, layers: !p.layers }))} title="Ebenen" aria-label="Ebenen" data-tour="canvas-layers">
+        <button className={`icon-btn${panels.layers ? ' on' : ''}`} onClick={() => setPanels((p) => ({ ...p, layers: !p.layers }))} title={tx('Ebenen')} aria-label={tx('Ebenen')} data-tour="canvas-layers">
           <Icon name="layers" />
         </button>
-        <button className={`icon-btn cv-hide-sm${panels.minimap ? ' on' : ''}`} onClick={() => setPanels((p) => ({ ...p, minimap: !p.minimap }))} title="Übersichtskarte" aria-label="Übersichtskarte">
+        <button className={`icon-btn cv-hide-sm${panels.minimap ? ' on' : ''}`} onClick={() => setPanels((p) => ({ ...p, minimap: !p.minimap }))} title={tx('Übersichtskarte')} aria-label={tx('Übersichtskarte')}>
           <Icon name="grid" />
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -32,6 +33,7 @@ export function ago(iso?: string | null, nowMs = Date.now()) {
 }
 
 function CopyBtn({ text, label = 'Kopieren' }: { text: string; label?: string }) {
+  const t = useT('aitools');
   const [done, setDone] = useState(false);
   return (
     <button
@@ -44,11 +46,11 @@ function CopyBtn({ text, label = 'Kopieren' }: { text: string; label?: string })
           setDone(true);
           setTimeout(() => setDone(false), 1600);
         } catch {
-          toast('Kopieren nicht möglich – bitte von Hand markieren.');
+          toast(t('Kopieren nicht möglich – bitte von Hand markieren.'));
         }
       }}
     >
-      {done ? 'Kopiert ✓' : label}
+      {done ? t('Kopiert ✓') : label}
     </button>
   );
 }
@@ -64,6 +66,7 @@ const Code = ({ text, label }: { text: string; label?: string }) => (
 // ---------------------------------------------------------------------------------------------------------------
 
 function ChatGptConnect({ onClose, onDone, again }: { onClose: () => void; onDone: () => void; again: boolean }) {
+  const t = useT('aitools');
   const [step, setStep] = useState<'intro' | 'paste' | 'done'>('intro');
   const [url, setUrl] = useState('');
   const [expires, setExpires] = useState('');
@@ -98,68 +101,68 @@ function ChatGptConnect({ onClose, onDone, again }: { onClose: () => void; onDon
     }
   };
   return (
-    <Modal title={again ? 'Neu mit ChatGPT anmelden' : 'Mit ChatGPT anmelden'} onClose={onClose} wide>
+    <Modal title={again ? t('Neu mit ChatGPT anmelden') : t('Mit ChatGPT anmelden')} onClose={onClose} wide>
       {step === 'done' ? (
         <>
           <div className="aisub-callout ok">
-            <strong>Du nutzt jetzt dein ChatGPT-Abo.</strong>
-            Eligible Anfragen in HyperLevel laufen über deinen ChatGPT-Plan. Nutzung und Limits verwaltest du in ChatGPT unter{' '}
+            <strong>{t('Du nutzt jetzt dein ChatGPT-Abo.')}</strong>
+            {t('Eligible Anfragen in HyperLevel laufen über deinen ChatGPT-Plan. Nutzung und Limits verwaltest du in ChatGPT unter')}{' '}
             <a href={USAGE_URL} target="_blank" rel="noopener noreferrer">
-              Einstellungen → Nutzung ↗
+              {t('Einstellungen → Nutzung ↗')}
             </a>
             .
           </div>
           <button className="btn aisub-btn" onClick={onClose}>
-            Verstanden
+            {t('Verstanden')}
           </button>
         </>
       ) : (
         <>
           <div className="aisub-callout">
-            <strong>So funktioniert es</strong>
-            Du meldest dich direkt bei ChatGPT an und erlaubst HyperLevel, Modellanfragen über deinen Plan (Plus, Pro, Team) laufen zu lassen. HyperLevel bekommt dabei weder deine Unterhaltungen noch einen API-Schlüssel – und nie dein Passwort. Die Verbindung gehört dir allein: Andere Personen, Agentur-Admins, API-Schlüssel, Workflows und automatische Läufe können sie nicht nutzen.
+            <strong>{t('So funktioniert es')}</strong>
+            {t('Du meldest dich direkt bei ChatGPT an und erlaubst HyperLevel, Modellanfragen über deinen Plan (Plus, Pro, Team) laufen zu lassen. HyperLevel bekommt dabei weder deine Unterhaltungen noch einen API-Schlüssel – und nie dein Passwort. Die Verbindung gehört dir allein: Andere Personen, Agentur-Admins, API-Schlüssel, Workflows und automatische Läufe können sie nicht nutzen.')}
           </div>
           <ol className="aisub-steps">
             <li className={step === 'paste' ? 'done' : ''}>
               <div>
-                <h4>Anmeldung bei ChatGPT öffnen</h4>
+                <h4>{t('Anmeldung bei ChatGPT öffnen')}</h4>
                 {step === 'intro' ? (
                   <>
-                    <p className="aisub-note">Ein neuer Tab öffnet die Anmeldeseite von OpenAI. Dort wählst du dein Konto und den Workspace und erlaubst die Nutzung deines Plans.</p>
+                    <p className="aisub-note">{t('Ein neuer Tab öffnet die Anmeldeseite von OpenAI. Dort wählst du dein Konto und den Workspace und erlaubst die Nutzung deines Plans.')}</p>
                     <button className="btn aisub-btn" onClick={start} disabled={busy}>
-                      {busy ? 'Starte …' : 'Anmeldung starten'}
+                      {busy ? t('Starte …') : t('Anmeldung starten')}
                     </button>
                   </>
                 ) : (
                   <div className="aisub-row">
                     <a className="btn aisub-btn" href={url} target="_blank" rel="noopener noreferrer">
-                      ChatGPT öffnen ↗
+                      {t('ChatGPT öffnen ↗')}
                     </a>
-                    <CopyBtn text={url} label="Link kopieren" />
-                    <span className="aisub-note">Gültig bis {new Date(expires).toLocaleTimeString('de-DE', { timeStyle: 'short' })} Uhr.</span>
+                    <CopyBtn text={url} label={t('Link kopieren')} />
+                    <span className="aisub-note">{t('Gültig bis')} {new Date(expires).toLocaleTimeString('de-DE', { timeStyle: 'short' })} {t('Uhr.')}</span>
                   </div>
                 )}
               </div>
             </li>
             <li>
               <div>
-                <h4>Adresse kopieren</h4>
+                <h4>{t('Adresse kopieren')}</h4>
                 <p className="aisub-note">
-                  Nach dem Erlauben zeigt der Browser eine Fehlerseite („Seite nicht erreichbar“) – das ist richtig: OpenAI erlaubt als Rücksprung nur <code>127.0.0.1</code>, also deinen eigenen Rechner. Kopiere die <strong>komplette Adresse aus der Adresszeile</strong>, sie beginnt mit <code>http://127.0.0.1:1455/auth/callback?code=…</code>
+                  {t('Nach dem Erlauben zeigt der Browser eine Fehlerseite („Seite nicht erreichbar“) – das ist richtig: OpenAI erlaubt als Rücksprung nur')} <code>127.0.0.1</code>{t(', also deinen eigenen Rechner. Kopiere die')} <strong>{t('komplette Adresse aus der Adresszeile')}</strong>{t(', sie beginnt mit')} <code>http://127.0.0.1:1455/auth/callback?code=…</code>
                 </p>
               </div>
             </li>
             <li>
               <div>
-                <h4>Hier einfügen</h4>
-                <textarea className="aisub-paste" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="http://127.0.0.1:1455/auth/callback?code=…&state=…&client_id=…" disabled={step !== 'paste'} aria-label="Adresse nach der Anmeldung" spellCheck={false} />
+                <h4>{t('Hier einfügen')}</h4>
+                <textarea className="aisub-paste" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="http://127.0.0.1:1455/auth/callback?code=…&state=…&client_id=…" disabled={step !== 'paste'} aria-label={t('Adresse nach der Anmeldung')} spellCheck={false} />
                 {error && <p className="aisub-err" role="alert">{error}</p>}
                 <div className="aisub-row" style={{ marginTop: 8 }}>
                   <button className="btn aisub-btn" onClick={finish} disabled={step !== 'paste' || busy || !paste.trim()}>
-                    {busy ? 'Verbinde …' : 'Verbinden'}
+                    {busy ? t('Verbinde …') : t('Verbinden')}
                   </button>
                   <button className="btn secondary aisub-btn" onClick={onClose}>
-                    Abbrechen
+                    {t('Abbrechen')}
                   </button>
                 </div>
               </div>
@@ -167,9 +170,9 @@ function ChatGptConnect({ onClose, onDone, again }: { onClose: () => void; onDon
           </ol>
           {step === 'intro' && error && <p className="aisub-err" role="alert">{error}</p>}
           <p className="aisub-note" style={{ marginTop: 14 }}>
-            Der Code in der Adresse gilt nur einmal und nur zusammen mit einem geheimen Schlüssel, der auf dem HyperLevel-Server bleibt (PKCE). Grundlage: OpenAIs „Sign in with ChatGPT“ für Open-Source-Apps (
+            {t('Der Code in der Adresse gilt nur einmal und nur zusammen mit einem geheimen Schlüssel, der auf dem HyperLevel-Server bleibt (PKCE). Grundlage: OpenAIs „Sign in with ChatGPT“ für Open-Source-Apps (')}
             <a href={OPENAI_POLICY_URL} target="_blank" rel="noopener noreferrer">
-              Dokumentation ↗
+              {t('Dokumentation ↗')}
             </a>
             ).
           </p>
@@ -180,6 +183,7 @@ function ChatGptConnect({ onClose, onDone, again }: { onClose: () => void; onDon
 }
 
 function ChatGptCard({ data, reload, onBridge, open, setOpen }: { data: any; reload: () => void; onBridge: () => void; open: boolean; setOpen: (v: boolean) => void }) {
+  const t = useT('aitools');
   const session = useSession();
   const admin = session.user.role === 'admin';
   const f = data.features.chatgpt;
@@ -203,7 +207,7 @@ function ChatGptCard({ data, reload, onBridge, open, setOpen }: { data: any; rel
         {label}
         {models ? (
           <select value={value} onChange={(e) => void patch({ [key]: e.target.value })}>
-            {key === 'werkstatt_model' && <option value="">wie oben</option>}
+            {key === 'werkstatt_model' && <option value="">{t('wie oben')}</option>}
             {value && !models.some((m) => m.slug === value) && <option value={value}>{value}</option>}
             {models.map((m) => (
               <option key={m.slug} value={m.slug}>
@@ -212,7 +216,7 @@ function ChatGptCard({ data, reload, onBridge, open, setOpen }: { data: any; rel
             ))}
           </select>
         ) : (
-          <input defaultValue={value} onBlur={(e) => e.target.value !== value && void patch({ [key]: e.target.value.trim() })} placeholder="Modell-ID" />
+          <input defaultValue={value} onBlur={(e) => e.target.value !== value && void patch({ [key]: e.target.value.trim() })} placeholder={t('Modell-ID')} />
         )}
       </label>
     );
@@ -220,28 +224,28 @@ function ChatGptCard({ data, reload, onBridge, open, setOpen }: { data: any; rel
   return (
     <div className={`aisub-card${f.available || connected ? '' : ' off'}`} data-tour="aisub-chatgpt">
       <div className="aisub-title">
-        <span>ChatGPT-Abo</span>
-        {connected ? <Badge tone="green">Verbunden</Badge> : c?.status === 'expired' ? <Badge tone="red">Abgelaufen</Badge> : c?.status === 'plan_disabled' ? <Badge tone="yellow">Plan nicht erlaubt</Badge> : !f.available ? <Badge>nicht verfügbar</Badge> : null}
+        <span>{t('ChatGPT-Abo')}</span>
+        {connected ? <Badge tone="green">{t('Verbunden')}</Badge> : c?.status === 'expired' ? <Badge tone="red">{t('Abgelaufen')}</Badge> : c?.status === 'plan_disabled' ? <Badge tone="yellow">{t('Plan nicht erlaubt')}</Badge> : !f.available ? <Badge>{t('nicht verfügbar')}</Badge> : null}
       </div>
       {!connected && (
         <>
-          <p className="aisub-sub">Plus, Pro oder Team: Der KI-Agent, der Assistent und die Werkstatt laufen auf deinem eigenen ChatGPT-Plan – ohne API-Schlüssel, nur für dich persönlich.</p>
+          <p className="aisub-sub">{t('Plus, Pro oder Team: Der KI-Agent, der Assistent und die Werkstatt laufen auf deinem eigenen ChatGPT-Plan – ohne API-Schlüssel, nur für dich persönlich.')}</p>
           {f.available ? (
             <button className="aisub-big" onClick={() => setOpen(true)} data-tour="aisub-chatgpt-btn">
-              {c?.status === 'expired' || c?.status === 'plan_disabled' ? 'Neu mit ChatGPT anmelden' : 'Mit ChatGPT anmelden'}
+              {c?.status === 'expired' || c?.status === 'plan_disabled' ? t('Neu mit ChatGPT anmelden') : t('Mit ChatGPT anmelden')}
             </button>
           ) : (
             <>
               <button className="aisub-big" aria-disabled="true" disabled>
-                Mit ChatGPT anmelden
+                {t('Mit ChatGPT anmelden')}
               </button>
               <div className="aisub-callout warn" style={{ margin: 0 }}>
-                <strong>Gerade nicht verfügbar</strong>
+                <strong>{t('Gerade nicht verfügbar')}</strong>
                 {f.reason}
                 {admin && f.state === 'off_admin' && (
                   <div style={{ marginTop: 8 }}>
-                    <button className="btn aisub-btn" onClick={async () => (await act(() => api.put('/api/ai-subscriptions/admin', { chatgpt: true }), 'Eingeschaltet')) && reload()}>
-                      Wieder einschalten (Agentur)
+                    <button className="btn aisub-btn" onClick={async () => (await act(() => api.put('/api/ai-subscriptions/admin', { chatgpt: true }), t('Eingeschaltet'))) && reload()}>
+                      {t('Wieder einschalten (Agentur)')}
                     </button>
                   </div>
                 )}
@@ -254,25 +258,25 @@ function ChatGptCard({ data, reload, onBridge, open, setOpen }: { data: any; rel
       {connected && (
         <>
           <dl className="aisub-facts">
-            <dt>Konto</dt>
+            <dt>{t('Konto')}</dt>
             <dd>{c.account_email || '–'}</dd>
-            <dt>Plan</dt>
-            <dd>{c.plan_label || 'wird von ChatGPT verwaltet (siehe Nutzung)'}</dd>
-            <dt>Anmeldung</dt>
-            <dd>gültig bis {day(c.refresh_valid_until)} – verlängert sich bei jeder Nutzung</dd>
-            <dt>Zugriff</dt>
-            <dd>erneuert sich selbst · läuft {when(c.access_expires_at)} ab</dd>
-            <dt>Zuletzt genutzt</dt>
+            <dt>{t('Plan')}</dt>
+            <dd>{c.plan_label || t('wird von ChatGPT verwaltet (siehe Nutzung)')}</dd>
+            <dt>{t('Anmeldung')}</dt>
+            <dd>{t('gültig bis')} {day(c.refresh_valid_until)} {t('– verlängert sich bei jeder Nutzung')}</dd>
+            <dt>{t('Zugriff')}</dt>
+            <dd>{t('erneuert sich selbst · läuft')} {when(c.access_expires_at)} ab</dd>
+            <dt>{t('Zuletzt genutzt')}</dt>
             <dd>
-              {ago(c.last_used_at)} · 30 Tage: {c.last30.calls} Anfragen, {(c.last30.input_tokens + c.last30.output_tokens).toLocaleString('de-DE')} Tokens
+              {ago(c.last_used_at)} {t('· 30 Tage:')} {c.last30.calls} {t('Anfragen,')} {(c.last30.input_tokens + c.last30.output_tokens).toLocaleString('de-DE')} {t('Tokens')}
             </dd>
           </dl>
           {c.status_message && <div className="aisub-callout warn" style={{ margin: 0 }}>{c.status_message}</div>}
           <div className="aisub-device-fields">
             {modelSelect('model', 'Modell')}
-            {modelSelect('werkstatt_model', 'Modell für die Werkstatt')}
+            {modelSelect('werkstatt_model', t('Modell für die Werkstatt'))}
           </div>
-          <div className="aisub-uses" role="group" aria-label="Wofür darf dein Abo genutzt werden?">
+          <div className="aisub-uses" role="group" aria-label={t('Wofür darf dein Abo genutzt werden?')}>
             {data.uses.map((u: any) => (
               <Check key={u.id} checked={!!c.uses[u.id]} onChange={(v) => void patch({ uses: { [u.id]: v } })} label={<span title={u.hint}>{u.label}</span>} />
             ))}
@@ -289,32 +293,32 @@ function ChatGptCard({ data, reload, onBridge, open, setOpen }: { data: any; rel
                 reload();
               }}
             >
-              {testing ? 'Teste …' : 'Verbindung testen'}
+              {testing ? t('Teste …') : t('Verbindung testen')}
             </button>
             <button className="btn secondary aisub-btn" onClick={() => setOpen(true)}>
-              Neu anmelden
+              {t('Neu anmelden')}
             </button>
             <button
               className="btn ghost aisub-btn"
               onClick={async () => {
-                if (!confirmAsk('ChatGPT-Abo trennen? HyperLevel widerruft die Freigabe bei OpenAI und löscht die Zugangsdaten.')) return;
+                if (!confirmAsk(t('ChatGPT-Abo trennen? HyperLevel widerruft die Freigabe bei OpenAI und löscht die Zugangsdaten.'))) return;
                 const r = await act(() => api.del('/api/ai-subscriptions/chatgpt'));
-                if (r) toast(r.revoked ? 'Getrennt – Freigabe bei OpenAI widerrufen' : r.note);
+                if (r) toast(r.revoked ? t('Getrennt – Freigabe bei OpenAI widerrufen') : r.note);
                 reload();
               }}
             >
-              Trennen
+              {t('Trennen')}
             </button>
           </div>
           <a className="aisub-link" href={USAGE_URL} target="_blank" rel="noopener noreferrer">
-            Nutzung und Limits in ChatGPT verwalten ↗
+            {t('Nutzung und Limits in ChatGPT verwalten ↗')}
           </a>
         </>
       )}
-      <p className="aisub-note">Die Nutzung zählt auf das Limit deines Plans (bei Plus teilen sich alle Apps ein 5-Stunden-Limit). Es gelten OpenAIs Bedingungen für deinen Plan.</p>
+      <p className="aisub-note">{t('Die Nutzung zählt auf das Limit deines Plans (bei Plus teilen sich alle Apps ein 5-Stunden-Limit). Es gelten OpenAIs Bedingungen für deinen Plan.')}</p>
       <div className="aisub-row">
         <button type="button" className="btn secondary aisub-btn" onClick={onBridge} data-tour="aisub-codex">
-          Oder: über die Codex CLI auf deinem Rechner
+          {t('Oder: über die Codex CLI auf deinem Rechner')}
         </button>
       </div>
       {open && (
@@ -336,6 +340,7 @@ function ChatGptCard({ data, reload, onBridge, open, setOpen }: { data: any; rel
 // ---------------------------------------------------------------------------------------------------------------
 
 export function BridgeConnect({ cli, onClose }: { cli: 'claude' | 'codex'; onClose: () => void }) {
+  const t = useT('aitools');
   const session = useSession();
   const admin = session.user.role === 'admin';
   const st = useLoad(() => api.get('/api/agent/bridge'), []);
@@ -368,45 +373,45 @@ export function BridgeConnect({ cli, onClose }: { cli: 'claude' | 'codex'; onClo
   };
   const cmd = code ? (os === 'windows' ? code.command_windows : code.command_oneline) : '';
   return (
-    <Modal title={cli === 'claude' ? 'Mit Claude verbinden' : 'ChatGPT über die Codex CLI verbinden'} onClose={onClose} wide>
+    <Modal title={cli === 'claude' ? t('Mit Claude verbinden') : t('ChatGPT über die Codex CLI verbinden')} onClose={onClose} wide>
       {cli === 'claude' ? (
         <div className="aisub-callout">
-          <strong>Warum läuft das über deinen Rechner?</strong>
-          Anthropic erlaubt Drittanbietern keine „Mit Claude anmelden“-Funktion und keine Anfragen über Free-, Pro- oder Max-Zugänge. Deshalb meldest du dich in <strong>Claude Code auf deinem eigenen Rechner</strong> an – dein Abo-Login bleibt dort, HyperLevel sieht ihn nie. Die Bridge reicht nur deine Chat-Aufträge an Claude Code weiter (
+          <strong>{t('Warum läuft das über deinen Rechner?')}</strong>
+          {t('Anthropic erlaubt Drittanbietern keine „Mit Claude anmelden“-Funktion und keine Anfragen über Free-, Pro- oder Max-Zugänge. Deshalb meldest du dich in')} <strong>{t('Claude Code auf deinem eigenen Rechner')}</strong> {t('an – dein Abo-Login bleibt dort, HyperLevel sieht ihn nie. Die Bridge reicht nur deine Chat-Aufträge an Claude Code weiter (')}
           <a href={POLICY_URL} target="_blank" rel="noopener noreferrer">
-            Anthropics Regel ↗
+            {t('Anthropics Regel ↗')}
           </a>
           ).
         </div>
       ) : (
         <div className="aisub-callout">
-          <strong>Die Alternative zur direkten Anmeldung</strong>
-          Die offizielle Codex CLI läuft mit deinem ChatGPT-Abo auf deinem eigenen Rechner. HyperLevel gibt ihr die Aufträge – dein Login verlässt den Rechner nicht. Das hilft auch, wenn „Mit ChatGPT anmelden“ auf dieser Installation nicht verfügbar ist.
+          <strong>{t('Die Alternative zur direkten Anmeldung')}</strong>
+          {t('Die offizielle Codex CLI läuft mit deinem ChatGPT-Abo auf deinem eigenen Rechner. HyperLevel gibt ihr die Aufträge – dein Login verlässt den Rechner nicht. Das hilft auch, wenn „Mit ChatGPT anmelden“ auf dieser Installation nicht verfügbar ist.')}
         </div>
       )}
       <div className="aisub-callout warn">
-        <strong>Gut zu wissen</strong>
-        Läuft nur, solange dein Rechner an ist und die Bridge läuft · nur für dich persönlich (keine Automationen, Workflows oder andere Personen) · zählt auf das Limit deines {cli === 'claude' ? 'Claude' : 'ChatGPT'}-Plans.
+        <strong>{t('Gut zu wissen')}</strong>
+        {t('Läuft nur, solange dein Rechner an ist und die Bridge läuft · nur für dich persönlich (keine Automationen, Workflows oder andere Personen) · zählt auf das Limit deines')} {cli === 'claude' ? 'Claude' : 'ChatGPT'}{t('-Plans.')}
       </div>
       {!enabled && st.data && (
         <div className="aisub-callout warn">
-          <strong>Die Bridge ist für diese Agentur ausgeschaltet.</strong>
+          <strong>{t('Die Bridge ist für diese Agentur ausgeschaltet.')}</strong>
           {admin ? (
             <div style={{ marginTop: 8 }}>
-              <button className="btn aisub-btn" onClick={async () => (await act(() => api.put('/api/agent/agency-settings', { bridge_enabled: true }), 'Bridge erlaubt')) && reload()}>
-                Bridge für diese Agentur erlauben
+              <button className="btn aisub-btn" onClick={async () => (await act(() => api.put('/api/agent/agency-settings', { bridge_enabled: true }), t('Bridge erlaubt'))) && reload()}>
+                {t('Bridge für diese Agentur erlauben')}
               </button>
             </div>
           ) : (
-            ' Bitte einen Agentur-Admin, sie unter KI-Agenten → In ChatGPT & Claude zu erlauben.'
+            t('Bitte einen Agentur-Admin, sie unter KI-Agenten → In ChatGPT & Claude zu erlauben.')
           )}
         </div>
       )}
       <ol className="aisub-steps">
         <li className={devices.length ? 'done' : ''}>
           <div>
-            <h4>{name} installieren und anmelden</h4>
-            <p className="aisub-note">Einmal auf deinem Rechner (Node.js 18 oder neuer). Melde dich dort mit deinem {cli === 'claude' ? 'Claude' : 'ChatGPT'}-Konto an.</p>
+            <h4>{name} {t('installieren und anmelden')}</h4>
+            <p className="aisub-note">{t('Einmal auf deinem Rechner (Node.js 18 oder neuer). Melde dich dort mit deinem')} {cli === 'claude' ? 'Claude' : 'ChatGPT'}{t('-Konto an.')}</p>
             {install.map((c) => (
               <Code key={c} text={c} />
             ))}
@@ -414,38 +419,38 @@ export function BridgeConnect({ cli, onClose }: { cli: 'claude' | 'codex'; onClo
         </li>
         <li className={devices.length ? 'done' : ''}>
           <div>
-            <h4>Rechner verbinden</h4>
+            <h4>{t('Rechner verbinden')}</h4>
             {!code || left === 0 ? (
               <>
-                <p className="aisub-note">{code ? 'Der Code ist abgelaufen.' : 'Erzeugt einen Code, der 10 Minuten und nur einmal gilt.'}</p>
+                <p className="aisub-note">{code ? t('Der Code ist abgelaufen.') : t('Erzeugt einen Code, der 10 Minuten und nur einmal gilt.')}</p>
                 <button className="btn aisub-btn" onClick={generate} disabled={!enabled}>
-                  {code ? 'Neuen Code erzeugen' : 'Verbindungs-Code erzeugen'}
+                  {code ? t('Neuen Code erzeugen') : t('Verbindungs-Code erzeugen')}
                 </button>
               </>
             ) : (
               <>
                 <div className="aisub-pair">
                   <div>
-                    <div className="big-code" aria-label={`Code ${code.code}`}>
+                    <div className="big-code" aria-label={t('Code {v0}', { v0: (code.code) })}>
                       {code.code}
                     </div>
                     <div className="aisub-note">
-                      noch {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} gültig · nur einmal benutzbar
+                      noch {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} {t('gültig · nur einmal benutzbar')}
                     </div>
                   </div>
-                  <img alt="QR-Code des Koppel-Befehls" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(code.qr_svg)}`} />
+                  <img alt={t('QR-Code des Koppel-Befehls')} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(code.qr_svg)}`} />
                 </div>
-                <div className="aisub-tabs" role="group" aria-label="Betriebssystem">
+                <div className="aisub-tabs" role="group" aria-label={t('Betriebssystem')}>
                   <button type="button" aria-pressed={os === 'unix'} onClick={() => setOs('unix')}>
-                    macOS / Linux
+                    {t('macOS / Linux')}
                   </button>
                   <button type="button" aria-pressed={os === 'windows'} onClick={() => setOs('windows')}>
-                    Windows (PowerShell)
+                    {t('Windows (PowerShell)')}
                   </button>
                 </div>
-                <Code text={cmd} label="Befehl kopieren" />
+                <Code text={cmd} label={t('Befehl kopieren')} />
                 <p className="aisub-note">
-                  Der Befehl lädt die Bridge von deinem HyperLevel, koppelt und startet sie – danach das Terminal offen lassen. Der QR-Code enthält den Koppel-Befehl: mit dem Handy scannen und an deinen Rechner schicken. Nur Koppeln ohne Download: <code>{code.command}</code>
+                  {t('Der Befehl lädt die Bridge von deinem HyperLevel, koppelt und startet sie – danach das Terminal offen lassen. Der QR-Code enthält den Koppel-Befehl: mit dem Handy scannen und an deinen Rechner schicken. Nur Koppeln ohne Download:')} <code>{code.command}</code>
                 </p>
               </>
             )}
@@ -458,7 +463,7 @@ export function BridgeConnect({ cli, onClose }: { cli: 'claude' | 'codex'; onClo
               <Spinner />
             ) : !devices.length ? (
               <div className="aisub-row">
-                <span className="dot wait" aria-hidden="true" /> <span className="aisub-note">Noch kein Rechner verbunden – ich warte auf den Befehl …</span>
+                <span className="dot wait" aria-hidden="true" /> <span className="aisub-note">{t('Noch kein Rechner verbunden – ich warte auf den Befehl …')}</span>
               </div>
             ) : (
               devices.map((d) => (
@@ -466,34 +471,34 @@ export function BridgeConnect({ cli, onClose }: { cli: 'claude' | 'codex'; onClo
                   <div className="aisub-device-head">
                     <span className={`dot ${d.online ? 'on' : ''}`} aria-hidden="true" />
                     <span className="grow">{d.name}</span>
-                    <Badge tone={d.online ? 'green' : 'gray'}>{d.online ? 'Verbunden' : 'Offline'}</Badge>
-                    <span className="aisub-note">zuletzt gesehen {ago(d.last_seen_at, tick)}</span>
+                    <Badge tone={d.online ? 'green' : 'gray'}>{d.online ? t('Verbunden') : t('Offline')}</Badge>
+                    <span className="aisub-note">{t('zuletzt gesehen')} {ago(d.last_seen_at, tick)}</span>
                   </div>
                   <div className="aisub-device-fields">
                     <label>
-                      Programm
+                      {t('Programm')}
                       <select value={d.cli} onChange={async (e) => (await act(() => api.patch(`/api/agent/bridge/devices/${d.id}`, { cli: e.target.value }))) && reload()}>
                         <option value="claude" disabled={!d.clis.includes('claude')}>
-                          Claude Code{d.clis.includes('claude') ? '' : ' (nicht gefunden)'}
+                          {t('Claude Code')}{d.clis.includes('claude') ? '' : t('(nicht gefunden)')}
                         </option>
                         <option value="codex" disabled={!d.clis.includes('codex')}>
-                          Codex CLI{d.clis.includes('codex') ? '' : ' (nicht gefunden)'}
+                          {t('Codex CLI')}{d.clis.includes('codex') ? '' : t('(nicht gefunden)')}
                         </option>
                       </select>
                     </label>
                     <label>
-                      Modell (leer = Standard der CLI)
-                      <input key={`${d.id}:${d.model}`} defaultValue={d.model} placeholder={d.cli === 'claude' ? 'z. B. claude-sonnet-5-5' : 'z. B. gpt-6.1-sol'} onBlur={async (e) => e.target.value.trim() !== d.model && (await act(() => api.patch(`/api/agent/bridge/devices/${d.id}`, { model: e.target.value.trim() }), 'Modell gespeichert')) && reload()} />
+                      {t('Modell (leer = Standard der CLI)')}
+                      <input key={`${d.id}:${d.model}`} defaultValue={d.model} placeholder={d.cli === 'claude' ? t('z. B. claude-sonnet-5-5') : t('z. B. gpt-6.1-sol')} onBlur={async (e) => e.target.value.trim() !== d.model && (await act(() => api.patch(`/api/agent/bridge/devices/${d.id}`, { model: e.target.value.trim() }), t('Modell gespeichert'))) && reload()} />
                     </label>
                     <label>
-                      Bridge-Version
+                      {t('Bridge-Version')}
                       <input value={d.version || '–'} readOnly />
                     </label>
                   </div>
                   <div className="aisub-row">
-                    <span className="aisub-note grow">Im KI-Agent-Chat oben das Modell „Mein Abo über die Bridge“ wählen.</span>
-                    <button className="btn ghost aisub-btn" onClick={async () => confirmAsk(`„${d.name}“ entfernen?`) && (await act(() => api.del(`/api/agent/bridge/devices/${d.id}`))) && reload()}>
-                      Entfernen
+                    <span className="aisub-note grow">{t('Im KI-Agent-Chat oben das Modell „Mein Abo über die Bridge“ wählen.')}</span>
+                    <button className="btn ghost aisub-btn" onClick={async () => confirmAsk(t('„{v0}“ entfernen?', { v0: (d.name) })) && (await act(() => api.del(`/api/agent/bridge/devices/${d.id}`))) && reload()}>
+                      {t('Entfernen')}
                     </button>
                   </div>
                 </div>
@@ -503,40 +508,41 @@ export function BridgeConnect({ cli, onClose }: { cli: 'claude' | 'codex'; onClo
         </li>
       </ol>
       <p className="aisub-note" style={{ marginTop: 12 }}>
-        Die Bridge verbindet sich von selbst neu, nach Netzproblemen und nach einem Neustart von HyperLevel. Beim Anmelden des Rechners starten lassen: siehe Dokumentation „KI-Anbieter → Bridge“.
+        {t('Die Bridge verbindet sich von selbst neu, nach Netzproblemen und nach einem Neustart von HyperLevel. Beim Anmelden des Rechners starten lassen: siehe Dokumentation „KI-Anbieter → Bridge“.')}
       </p>
     </Modal>
   );
 }
 
 function ClaudeCard({ bridge, onOpen, onAdd }: { bridge: any; onOpen: () => void; onAdd: (id: string) => void }) {
+  const t = useT('aitools');
   const devices: any[] = bridge?.devices ?? [];
   const live = devices.find((d) => d.online);
   return (
     <div className="aisub-card" data-tour="aisub-claude">
       <div className="aisub-title">
-        <span>Claude-Abo</span>
-        {live ? <Badge tone="green">Verbunden</Badge> : devices.length ? <Badge>Offline</Badge> : null}
+        <span>{t('Claude-Abo')}</span>
+        {live ? <Badge tone="green">{t('Verbunden')}</Badge> : devices.length ? <Badge>{t('Offline')}</Badge> : null}
       </div>
-      <p className="aisub-sub">Pro oder Max: Claude Code läuft mit deinem Abo auf deinem Rechner und beantwortet die Aufträge deines KI-Agenten. Dein Abo-Login bleibt dort.</p>
+      <p className="aisub-sub">{t('Pro oder Max: Claude Code läuft mit deinem Abo auf deinem Rechner und beantwortet die Aufträge deines KI-Agenten. Dein Abo-Login bleibt dort.')}</p>
       <button className="aisub-big claude" onClick={onOpen} data-tour="aisub-claude-btn">
-        Mit Claude verbinden
+        {t('Mit Claude verbinden')}
       </button>
       {devices.length > 0 && (
         <p className="aisub-note">
-          <span className={`dot ${live ? 'on' : ''}`} aria-hidden="true" /> {live ? `${live.name} · ${live.cli === 'claude' ? 'Claude Code' : 'Codex CLI'}${live.model ? ` · ${live.model}` : ''}` : `${devices[0].name} – zuletzt gesehen ${ago(devices[0].last_seen_at)}`}
+          <span className={`dot ${live ? 'on' : ''}`} aria-hidden="true" /> {live ? `${live.name} · ${live.cli === 'claude' ? t('Claude Code') : t('Codex CLI')}${live.model ? ` · ${live.model}` : ''}` : t('{v0} – zuletzt gesehen {v1}', { v0: (devices[0].name), v1: (ago(devices[0].last_seen_at)) })}
         </p>
       )}
       <p className="aisub-note">
-        Anthropic erlaubt keine Claude-Anmeldung in Drittanbieter-Apps (
+        {t('Anthropic erlaubt keine Claude-Anmeldung in Drittanbieter-Apps (')}
         <a href={POLICY_URL} target="_blank" rel="noopener noreferrer">
-          Quelle ↗
+          {t('Quelle ↗')}
         </a>
-        ) – deshalb läuft dein Abo über Claude Code auf deinem Rechner.
+        {t(') – deshalb läuft dein Abo über Claude Code auf deinem Rechner.')}
       </p>
       <div className="aisub-row">
         <button type="button" className="btn secondary aisub-btn" onClick={() => onAdd('anthropic')}>
-          Oder: Claude über API-Schlüssel (Console)
+          {t('Oder: Claude über API-Schlüssel (Console)')}
         </button>
       </div>
     </div>
@@ -544,6 +550,7 @@ function ClaudeCard({ bridge, onOpen, onAdd }: { bridge: any; onOpen: () => void
 }
 
 export function AiSubscriptions({ onAddProvider }: { onAddProvider: (presetId: string) => void }) {
+  const t = useT('aitools');
   const subs = useLoad(() => api.get('/api/ai-subscriptions'), []);
   const [modal, setModal] = useState<'claude' | 'codex' | null>(null);
   const [chatgpt, setChatgpt] = useState(false);
@@ -571,9 +578,9 @@ export function AiSubscriptions({ onAddProvider }: { onAddProvider: (presetId: s
   const d = subs.data;
   return (
     <section className="aisub" data-tour="aisub">
-      <h2>Mit deinem Abo</h2>
+      <h2>{t('Mit deinem Abo')}</h2>
       <p className="muted">
-        Nutze dein ChatGPT- oder Claude-Abo statt eines API-Schlüssels. Die Anmeldung gehört dir persönlich – andere Personen, Workflows und automatische Läufe können sie nicht nutzen.
+        {t('Nutze dein ChatGPT- oder Claude-Abo statt eines API-Schlüssels. Die Anmeldung gehört dir persönlich – andere Personen, Workflows und automatische Läufe können sie nicht nutzen.')}
       </p>
       <SortableGrid id="ai-subscriptions" className="aisub-grid">
         <ChatGptCard data={d} reload={reload} onBridge={() => setModal('codex')} open={chatgpt && d.features.chatgpt.available} setOpen={setChatgpt} />
@@ -583,8 +590,8 @@ export function AiSubscriptions({ onAddProvider }: { onAddProvider: (presetId: s
         <div className="aisub-alt">
           <Check
             checked={d.features.chatgpt.state !== 'off_admin'}
-            onChange={async (v) => (await act(() => api.put('/api/ai-subscriptions/admin', { chatgpt: v }), v ? '„Mit ChatGPT anmelden“ eingeschaltet' : '„Mit ChatGPT anmelden“ ausgeschaltet')) && reload()}
-            label="„Mit ChatGPT anmelden“ für diese Agentur erlauben (Agentur-Admin)"
+            onChange={async (v) => (await act(() => api.put('/api/ai-subscriptions/admin', { chatgpt: v }), v ? t('„Mit ChatGPT anmelden“ eingeschaltet') : t('„Mit ChatGPT anmelden“ ausgeschaltet'))) && reload()}
+            label={t('„Mit ChatGPT anmelden“ für diese Agentur erlauben (Agentur-Admin)')}
           />
         </div>
       )}

@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
@@ -88,6 +89,7 @@ function body(f: Form) {
 }
 
 export function CloudSettingsForm() {
+  const t = useT('cloud');
   const s = useLoad(() => api.get<any>('/api/cloud/console/settings'), []);
   const [f, setF] = useState<Form | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -105,7 +107,7 @@ export function CloudSettingsForm() {
   const flag = (k: keyof Form) => (v: boolean) => set({ [k]: v } as Partial<Form>);
   const save = async () => {
     setBusy(true);
-    const r = await act(() => api.put<any>('/api/cloud/console/settings', body(f)), 'Gespeichert');
+    const r = await act(() => api.put<any>('/api/cloud/console/settings', body(f)), t('Gespeichert'));
     setBusy(false);
     if (r) {
       setDirty(false);
@@ -118,64 +120,64 @@ export function CloudSettingsForm() {
     const disc = Number(f.yearly_discount_percent) || 0;
     if (!Number.isFinite(m) || m <= 0) return '–';
     const y = Math.round((m * 12 * (1 - disc / 100)) / 100);
-    return `${euro(m)} € im Monat · ${y.toLocaleString('de-DE')} € im Jahr (${euro(Math.round((y * 100) / 12))} € je Monat)`;
+    return t('{month} € im Monat · {year} € im Jahr ({per} € je Monat)', { month: euro(m), year: y.toLocaleString('de-DE'), per: euro(Math.round((y * 100) / 12)) });
   };
-  const copy = (t: string) => {
-    void navigator.clipboard?.writeText(t).then(() => toast('Kopiert'), () => undefined);
+  const copy = (row: string) => {
+    void navigator.clipboard?.writeText(row).then(() => toast(t('Kopiert')), () => undefined);
   };
 
   return (
     <div className="cloud-settings" data-tour="cloud-settings">
       <div className="card" data-tour="cloud-prices">
-        <h3 style={{ marginTop: 0 }}>Preise und Testphase</h3>
+        <h3 style={{ marginTop: 0 }}>{t('Preise und Testphase')}</h3>
         <p className="muted small">
-          Alle Funktionen sind in jedem Tarif enthalten, es gibt keine Gebühr pro Nutzer. Preise in Euro pro Monat; ändern sie sich, gelten sie nur für neue Abos – laufende bleiben auf ihrem Stripe-Preis, bis der Kunde den Tarif wechselt.
+          {t('Alle Funktionen sind in jedem Tarif enthalten, es gibt keine Gebühr pro Nutzer. Preise in Euro pro Monat; ändern sie sich, gelten sie nur für neue Abos – laufende bleiben auf ihrem Stripe-Preis, bis der Kunde den Tarif wechselt.')}
         </p>
         <div className="grid3">
           {PLANS.map(([k, label]) => (
-            <Field key={k} label={`Cloud ${label} (€ pro Monat)`} hint={preview(k)}>
+            <Field key={k} label={t('Cloud {plan} (€ pro Monat)', { plan: t(label) })} hint={preview(k)}>
               <Input value={f.prices[k]} onChange={(v) => set({ prices: { ...f.prices, [k]: v } })} inputMode="decimal" />
             </Field>
           ))}
         </div>
         <div className="grid3">
-          <Field label="Rabatt bei Jahreszahlung (%)">
+          <Field label={t('Rabatt bei Jahreszahlung (%)')}>
             <Input value={f.yearly_discount_percent} onChange={text('yearly_discount_percent')} inputMode="numeric" />
           </Field>
-          <Field label="Testphase (Tage, 0 = keine)">
+          <Field label={t('Testphase (Tage, 0 = keine)')}>
             <Input value={f.trial_days} onChange={text('trial_days')} inputMode="numeric" />
           </Field>
-          <Field label="Preise auf der Seite">
+          <Field label={t('Preise auf der Seite')}>
             <Select
               value={f.price_note}
               onChange={text('price_note')}
               options={[
                 ['net', 'zzgl. MwSt.'],
                 ['gross', 'inkl. MwSt.'],
-                ['none', 'ohne Hinweis'],
+                ['none', t('ohne Hinweis')],
               ]}
             />
           </Field>
         </div>
-        <Check checked={f.card_required} onChange={flag('card_required')} label="Zahlungsdaten schon beim Start verlangen (sonst beginnt die Testphase ohne Karte und das Konto wird danach schreibgeschützt)" />
-        <Check checked={f.signup_open} onChange={flag('signup_open')} label="Neue Anmeldungen zulassen" />
-        <Field label="Kunden-Accounts im Tarif Agentur (0 = unbegrenzt)" hint="Fair Use: Kunden-Accounts einer Agentur sind für deren eigene Kunden gedacht, nicht zum Weiterverkauf der Software.">
+        <Check checked={f.card_required} onChange={flag('card_required')} label={t('Zahlungsdaten schon beim Start verlangen (sonst beginnt die Testphase ohne Karte und das Konto wird danach schreibgeschützt)')} />
+        <Check checked={f.signup_open} onChange={flag('signup_open')} label={t('Neue Anmeldungen zulassen')} />
+        <Field label={t('Kunden-Accounts im Tarif Agentur (0 = unbegrenzt)')} hint={t('Fair Use: Kunden-Accounts einer Agentur sind für deren eigene Kunden gedacht, nicht zum Weiterverkauf der Software.')}>
           <Input value={f.agency_max_clients} onChange={text('agency_max_clients')} inputMode="numeric" />
         </Field>
       </div>
 
       <div className="card" data-tour="cloud-fairuse">
-        <h3 style={{ marginTop: 0 }}>Fair Use</h3>
+        <h3 style={{ marginTop: 0 }}>{t('Fair Use')}</h3>
         <p className="muted small">
-          Grenzen gegen Missbrauch, keine Funktionssperren – Kunden sehen ihren Verbrauch offen unter Cloud-Konto. Leer lassen heißt unbegrenzt. Kontakte, Nutzer (außer Solo) und Funktionen werden nicht begrenzt.
+          {t('Grenzen gegen Missbrauch, keine Funktionssperren – Kunden sehen ihren Verbrauch offen unter Cloud-Konto. Leer lassen heißt unbegrenzt. Kontakte, Nutzer (außer Solo) und Funktionen werden nicht begrenzt.')}
         </p>
         <div className="table-wrap">
           <table className="t cloud-fair">
             <thead>
               <tr>
-                <th>Grenze</th>
+                <th>{t('Grenze')}</th>
                 {PLANS.map(([k, label]) => (
-                  <th key={k}>{label}</th>
+                  <th key={k}>{t(label)}</th>
                 ))}
               </tr>
             </thead>
@@ -183,12 +185,12 @@ export function CloudSettingsForm() {
               {FAIR.map(([m, label, hint]) => (
                 <tr key={m}>
                   <td>
-                    {label}
+                    {t(label)}
                     <div className="muted small">{hint}</div>
                   </td>
                   {PLANS.map(([k, pl]) => (
                     <td key={k}>
-                      <Input aria-label={`${label}, ${pl}`} value={f.fair_use[k][m]} onChange={(v) => set({ fair_use: { ...f.fair_use, [k]: { ...f.fair_use[k], [m]: v } } })} inputMode="numeric" placeholder="unbegrenzt" />
+                      <Input aria-label={`${t(label)}, ${t(pl)}`} value={f.fair_use[k][m]} onChange={(v) => set({ fair_use: { ...f.fair_use, [k]: { ...f.fair_use[k], [m]: v } } })} inputMode="numeric" placeholder="unbegrenzt" />
                     </td>
                   ))}
                 </tr>
@@ -196,133 +198,133 @@ export function CloudSettingsForm() {
             </tbody>
           </table>
         </div>
-        <h4>Wenn die Grenze erreicht ist</h4>
+        <h4>{t('Wenn die Grenze erreicht ist')}</h4>
         <div className="grid3">
           {METRICS.map(([m, label]) => (
             <div key={m}>
-              <Field label={label}>
+              <Field label={t(label)}>
                 <Select
                   value={f.overage[m]}
                   onChange={(v) => set({ overage: { ...f.overage, [m]: v } })}
                   options={[
-                    ['block', 'Sperren und Hinweis zeigen'],
-                    ['bill', 'Zum Selbstkostenpreis weiterberechnen'],
+                    ['block', t('Sperren und Hinweis zeigen')],
+                    ['bill', t('Zum Selbstkostenpreis weiterberechnen')],
                   ]}
                 />
               </Field>
-              <Field label={`Deine Kosten je ${label} (Cent)`}>
+              <Field label={t('Deine Kosten je {what} (Cent)', { what: t(label) })}>
                 <Input value={f.unit_cost[m]} onChange={(v) => set({ unit_cost: { ...f.unit_cost, [m]: v } })} inputMode="decimal" />
               </Field>
             </div>
           ))}
         </div>
-        <Field label="Aufschlag auf die Weiterberechnung (%)">
+        <Field label={t('Aufschlag auf die Weiterberechnung (%)')}>
           <Input value={f.markup_percent} onChange={text('markup_percent')} inputMode="decimal" />
         </Field>
       </div>
 
       <div className="card" data-tour="cloud-dunning">
-        <h3 style={{ marginTop: 0 }}>Zahlungsausfall und Löschung</h3>
-        <p className="muted small">Zahlung fehlgeschlagen → Hinweis und E-Mails → Kulanzzeit → Konto schreibgeschützt → Export angeboten und Löschung angekündigt → endgültig gelöscht. Exportieren geht bis zuletzt.</p>
+        <h3 style={{ marginTop: 0 }}>{t('Zahlungsausfall und Löschung')}</h3>
+        <p className="muted small">{t('Zahlung fehlgeschlagen → Hinweis und E-Mails → Kulanzzeit → Konto schreibgeschützt → Export angeboten und Löschung angekündigt → endgültig gelöscht. Exportieren geht bis zuletzt.')}</p>
         <div className="grid2">
-          <Field label="Kulanzzeit bis „schreibgeschützt“ (Tage)">
+          <Field label={t('Kulanzzeit bis „schreibgeschützt“ (Tage)')}>
             <Input value={f.grace_days} onChange={text('grace_days')} inputMode="numeric" />
           </Field>
-          <Field label="Schreibgeschützt bis zur Ankündigung der Löschung (Tage)">
+          <Field label={t('Schreibgeschützt bis zur Ankündigung der Löschung (Tage)')}>
             <Input value={f.retention_days} onChange={text('retention_days')} inputMode="numeric" />
           </Field>
-          <Field label="Von der Ankündigung bis zur Löschung (Tage)">
+          <Field label={t('Von der Ankündigung bis zur Löschung (Tage)')}>
             <Input value={f.deletion_notice_days} onChange={text('deletion_notice_days')} inputMode="numeric" />
           </Field>
-          <Field label="Löschung auf Wunsch des Kunden nach (Tage)">
+          <Field label={t('Löschung auf Wunsch des Kunden nach (Tage)')}>
             <Input value={f.self_delete_days} onChange={text('self_delete_days')} inputMode="numeric" />
           </Field>
         </div>
         <p className="muted small" style={{ marginBottom: 0 }}>
-          Beispiel: Zahlung scheitert → nach {f.grace_days || '0'} Tagen schreibgeschützt → nach weiteren {f.retention_days || '0'} Tagen Löschankündigung → {f.deletion_notice_days || '0'} Tage später gelöscht (insgesamt {(Number(f.grace_days) || 0) + (Number(f.retention_days) || 0) + (Number(f.deletion_notice_days) || 0)} Tage nach dem ersten Fehlschlag).
+          {t('Beispiel: Zahlung scheitert → nach')} {f.grace_days || '0'} {t('Tagen schreibgeschützt → nach weiteren')} {f.retention_days || '0'} {t('Tagen Löschankündigung →')} {f.deletion_notice_days || '0'} {t('Tage später gelöscht (insgesamt')} {(Number(f.grace_days) || 0) + (Number(f.retention_days) || 0) + (Number(f.deletion_notice_days) || 0)} {t('Tage nach dem ersten Fehlschlag).')}
         </p>
       </div>
 
       <div className="card" data-tour="cloud-stripe">
         <h3 style={{ marginTop: 0 }}>
-          Stripe {der.stripe_connected ? <span className="cloud-ok">verbunden</span> : <span className="cloud-todo">nicht verbunden</span>}
+          Stripe {der.stripe_connected ? <span className="cloud-ok">verbunden</span> : <span className="cloud-todo">{t('nicht verbunden')}</span>}
         </h3>
         <p className="muted small">
-          Den geheimen Schlüssel und das Webhook-Secret trägst du unter Agentur → SaaS → Einstellungen ein oder setzt sie als Umgebungsvariablen (<code>PGHL_CLOUD_STRIPE_SECRET_KEY</code>, <code>PGHL_CLOUD_STRIPE_WEBHOOK_SECRET</code>). Preise legt HyperLevel bei Stripe selbst an – du musst keine Produkte vorbereiten.
+          {t('Den geheimen Schlüssel und das Webhook-Secret trägst du unter Agentur → SaaS → Einstellungen ein oder setzt sie als Umgebungsvariablen (')}<code>{t('PGHL_CLOUD_STRIPE_SECRET_KEY')}</code>, <code>{t('PGHL_CLOUD_STRIPE_WEBHOOK_SECRET')}</code>{t('). Preise legt HyperLevel bei Stripe selbst an – du musst keine Produkte vorbereiten.')}
         </p>
-        <Field label="Webhook-Adresse in Stripe">
+        <Field label={t('Webhook-Adresse in Stripe')}>
           <div className="row" style={{ flexWrap: 'nowrap' }}>
             <code className="cloud-url grow">{der.webhook_url}</code>
             <button className="btn secondary small" onClick={() => copy(der.webhook_url)}>
-              <Icon name="copy" /> Kopieren
+              <Icon name="copy" /> {t('Kopieren')}
             </button>
           </div>
         </Field>
         <p className="muted small">
-          Ereignisse: {WEBHOOK_EVENTS.map((e, i) => (
+          {t('Ereignisse:')} {WEBHOOK_EVENTS.map((e, i) => (
             <span key={e}>
               <code>{e}</code>
               {i < WEBHOOK_EVENTS.length - 1 ? ', ' : ''}
             </span>
           ))}
         </p>
-        <Check checked={f.stripe_tax} onChange={flag('stripe_tax')} label="Stripe Tax berechnet Umsatzsteuer automatisch (in Stripe unter Tax aktivieren)" />
-        <Check checked={f.tax_id_collection} onChange={flag('tax_id_collection')} label="USt-IdNr. abfragen (Reverse-Charge bei Firmenkunden im EU-Ausland)" />
-        <Check checked={f.b2b_only} onChange={flag('b2b_only')} label="Nur Unternehmen (B2B): bei der Anmeldung Firmenname und USt-IdNr. oder die Bestätigung „Ich bestelle als Unternehmen“ verlangen – die AGB-Vorlage sagt „nur B2B“" />
+        <Check checked={f.stripe_tax} onChange={flag('stripe_tax')} label={t('Stripe Tax berechnet Umsatzsteuer automatisch (in Stripe unter Tax aktivieren)')} />
+        <Check checked={f.tax_id_collection} onChange={flag('tax_id_collection')} label={t('USt-IdNr. abfragen (Reverse-Charge bei Firmenkunden im EU-Ausland)')} />
+        <Check checked={f.b2b_only} onChange={flag('b2b_only')} label={t('Nur Unternehmen (B2B): bei der Anmeldung Firmenname und USt-IdNr. oder die Bestätigung „Ich bestelle als Unternehmen“ verlangen – die AGB-Vorlage sagt „nur B2B“')} />
       </div>
 
       <div className="card" data-tour="cloud-protect">
-        <h3 style={{ marginTop: 0 }}>Schutz vor Missbrauch</h3>
-        <p className="muted small">Ohne Captcha: verstecktes Feld, Mindestzeit fürs Ausfüllen, Begrenzung je Adresse und E-Mail-Bestätigung.</p>
+        <h3 style={{ marginTop: 0 }}>{t('Schutz vor Missbrauch')}</h3>
+        <p className="muted small">{t('Ohne Captcha: verstecktes Feld, Mindestzeit fürs Ausfüllen, Begrenzung je Adresse und E-Mail-Bestätigung.')}</p>
         <div className="grid2">
-          <Field label="Anmeldungen pro Stunde und Adresse">
+          <Field label={t('Anmeldungen pro Stunde und Adresse')}>
             <Input value={f.signups_per_ip_hour} onChange={text('signups_per_ip_hour')} inputMode="numeric" />
           </Field>
         </div>
-        <Check checked={f.block_disposable} onChange={flag('block_disposable')} label="Wegwerf-E-Mail-Adressen ablehnen" />
-        <Field label="Weitere gesperrte Domains" hint="Eine pro Zeile, z. B. wegwerf-mail.de">
+        <Check checked={f.block_disposable} onChange={flag('block_disposable')} label={t('Wegwerf-E-Mail-Adressen ablehnen')} />
+        <Field label={t('Weitere gesperrte Domains')} hint={t('Eine pro Zeile, z. B. wegwerf-mail.de')}>
           <Textarea value={f.extra_blocked_domains} onChange={text('extra_blocked_domains')} rows={3} />
         </Field>
-        <Field label="Anmeldung mit Google" hint={der.google_ready ? 'Aktiv. Die Weiterleitungs-URI in der Google-Konsole:' : 'Noch nicht eingerichtet – dafür Google-Anmeldung unter Einstellungen → Anmeldung (SSO) einrichten. Weiterleitungs-URI:'}>
+        <Field label={t('Anmeldung mit Google')} hint={der.google_ready ? t('Aktiv. Die Weiterleitungs-URI in der Google-Konsole:') : t('Noch nicht eingerichtet – dafür Google-Anmeldung unter Einstellungen → Anmeldung (SSO) einrichten. Weiterleitungs-URI:')}>
           <div className="row" style={{ flexWrap: 'nowrap' }}>
             <code className="cloud-url grow">{der.google_redirect_uri}</code>
             <button className="btn secondary small" onClick={() => copy(der.google_redirect_uri)}>
-              <Icon name="copy" /> Kopieren
+              <Icon name="copy" /> {t('Kopieren')}
             </button>
           </div>
         </Field>
       </div>
 
       <div className="card" data-tour="cloud-domain">
-        <h3 style={{ marginTop: 0 }}>Domain, Absender und Startinhalte</h3>
+        <h3 style={{ marginTop: 0 }}>{t('Domain, Absender und Startinhalte')}</h3>
         <div className="grid2">
-          <Field label="Cloud-Domain" hint="Optional: Kunden bekommen <name>.<domain>. Dafür den DNS-Eintrag *.<domain> auf diesen Server setzen – mit dem Caddy-Profil kommt jedes Zertifikat beim ersten Aufruf von selbst. Leer = alle melden sich unter der Haupt-Adresse an.">
+          <Field label={t('Cloud-Domain')} hint={t('Optional: Kunden bekommen <name>.<domain>. Dafür den DNS-Eintrag *.<domain> auf diesen Server setzen – mit dem Caddy-Profil kommt jedes Zertifikat beim ersten Aufruf von selbst. Leer = alle melden sich unter der Haupt-Adresse an.')}>
             <Input value={f.cloud_domain} onChange={text('cloud_domain')} placeholder="cloud.example.com" />
           </Field>
-          <Field label="Absender der System-Mails" hint="Aus diesem Sub-Account gehen Bestätigungs-, Willkommens- und Zahlungs-Mails raus.">
-            <Select value={f.mail_location_id} onChange={text('mail_location_id')} options={[['', 'Automatisch'], ...(der.locations as { id: string; name: string }[]).map((l) => [l.id, l.name] as [string, string])]} />
+          <Field label={t('Absender der System-Mails')} hint={t('Aus diesem Sub-Account gehen Bestätigungs-, Willkommens- und Zahlungs-Mails raus.')}>
+            <Select value={f.mail_location_id} onChange={text('mail_location_id')} options={[['', t('Automatisch')], ...(der.locations as { id: string; name: string }[]).map((l) => [l.id, l.name] as [string, string])]} />
           </Field>
-          <Field label="Startinhalte neuer Konten" hint="Ein Snapshot mit deinen Vorlagen. Leer = Standard-Pipeline und -Vorlagen.">
-            <Select value={f.default_snapshot_id} onChange={text('default_snapshot_id')} options={[['', 'Standard'], ...(der.snapshots as { id: string; name: string }[]).map((l) => [l.id, l.name] as [string, string])]} />
+          <Field label={t('Startinhalte neuer Konten')} hint={t('Ein Snapshot mit deinen Vorlagen. Leer = Standard-Pipeline und -Vorlagen.')}>
+            <Select value={f.default_snapshot_id} onChange={text('default_snapshot_id')} options={[['', t('Standard')], ...(der.snapshots as { id: string; name: string }[]).map((l) => [l.id, l.name] as [string, string])]} />
           </Field>
-          <Field label="Support-E-Mail">
+          <Field label={t('Support-E-Mail')}>
             <Input value={f.support_email} onChange={text('support_email')} type="email" />
           </Field>
-          <Field label="Status-Seite">
+          <Field label={t('Status-Seite')}>
             <Input value={f.status_url} onChange={text('status_url')} placeholder="https://status.example.com" />
           </Field>
-          <Field label="Anleitung zum Selbst-Hosten (0 €)">
+          <Field label={t('Anleitung zum Selbst-Hosten (0 €)')}>
             <Input value={f.docs_url} onChange={text('docs_url')} placeholder="https://github.com/…" />
           </Field>
         </div>
       </div>
 
       <div className="card" data-tour="cloud-operator">
-        <h3 style={{ marginTop: 0 }}>Anbieter</h3>
-        <p className="muted small">Diese Angaben füllen die Platzhalter in AGB, AVV, Datenschutzerklärung und Impressum (Reiter Rechtliches).</p>
+        <h3 style={{ marginTop: 0 }}>{t('Anbieter')}</h3>
+        <p className="muted small">{t('Diese Angaben füllen die Platzhalter in AGB, AVV, Datenschutzerklärung und Impressum (Reiter Rechtliches).')}</p>
         <div className="grid2">
           {OPERATOR.map(([k, label]) => (
-            <Field key={k} label={label}>
+            <Field key={k} label={t(label)}>
               <Input value={f.operator[k]} onChange={(v) => set({ operator: { ...f.operator, [k]: v } })} />
             </Field>
           ))}
@@ -330,9 +332,9 @@ export function CloudSettingsForm() {
       </div>
 
       <div className="cloud-savebar">
-        <span className="muted small">{dirty ? 'Ungespeicherte Änderungen' : 'Alles gespeichert'}</span>
+        <span className="muted small">{dirty ? t('Ungespeicherte Änderungen') : t('Alles gespeichert')}</span>
         <button className="btn" disabled={!dirty || busy} onClick={save}>
-          Speichern
+          {t('Speichern')}
         </button>
       </div>
     </div>
