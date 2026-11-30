@@ -38,7 +38,7 @@ export function selfFetch(app: App, path: string, init: { method?: string; heade
 /** "fetch failed" plus the network cause (code, address:port) – never headers or bodies, so no keys end up in a message. */
 export function netCause(e: unknown): string {
   const c = (e as { cause?: { code?: string; errno?: number; address?: string; port?: number; message?: string } })?.cause;
-  if (!c) return '';
+  if (!c) return ` (no-cause: ${(e as Error)?.name})`;
   const where = c.address ? ` ${c.address}${c.port ? `:${c.port}` : ''}` : '';
   return ` (${c.code ?? c.errno ?? c.message ?? 'unknown'}${where})`;
 }
