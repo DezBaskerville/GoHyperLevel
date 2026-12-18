@@ -74,8 +74,9 @@ export function localDayStart(tz: string, at: Date = new Date(), offsetDays = 0)
   return zonedToUtc(addDaysYmd(ymdInTz(at, tz), offsetDays), '00:00', tz).toISOString();
 }
 
-export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFormatOptions = {}): string {
-  return format('de-DE', {
+export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFormatOptions = {}, locale = 'de-DE'): string {
+  const loc = locale === 'en-US' || locale === 'en' ? 'en-US' : 'de-DE';
+  return format(loc, {
     timeZone: tz,
     weekday: 'short',
     day: '2-digit',

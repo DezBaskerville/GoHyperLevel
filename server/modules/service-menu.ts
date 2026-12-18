@@ -4,6 +4,7 @@ import { jsonForScript, messagePage, noscriptNotice, publicPage } from '../core/
 import { escapeHtml } from '../core/template.js';
 import { addDaysYmd, ymdInTz } from '../core/time.js';
 import { id, now } from '../core/util.js';
+import { customerLocale } from '../services/customer-locale.js';
 import { busyFor, computeSlots, type CalendarRow } from './calendars.js';
 import type { Tool } from './mcp.js';
 import { getConfig, membersOf, slotsOfDay } from '../services/teamcal-engine.js';
@@ -289,9 +290,9 @@ export const serviceMenuModule: Module = {
 </div></div>
 <script>
 (function(){
-  var SLUG=${jsonForScript(m.slug)},S={},data=null,el=document.getElementById('steps'),err=document.getElementById('err');
+  var SLUG=${jsonForScript(m.slug)},LOC=${jsonForScript(customerLocale(loc?.settings))},S={},data=null,el=document.getElementById('steps'),err=document.getElementById('err');
   function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function money(c,cur){return (c/100).toLocaleString('de-DE',{style:'currency',currency:cur||'EUR'})}
+  function money(c,cur){return (c/100).toLocaleString(LOC||'de-DE',{style:'currency',currency:cur||'EUR'})}
   function api(p,o){return fetch('/api/public/service-menus/'+SLUG+p,o).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Fehler');return j})})}
   function back(to){return '<p><button type="button" class="btn secondary" data-back="'+to+'">← Zurück</button></p>'}
   function wire(){el.querySelectorAll('[data-back]').forEach(function(b){b.onclick=function(){render(b.getAttribute('data-back'))}})}

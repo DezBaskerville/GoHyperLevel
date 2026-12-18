@@ -2,6 +2,7 @@ import type { App, Module } from '../core/app.js';
 import { escapeHtml } from '../core/template.js';
 import { wrap, siteBlocks, type BlockEnv } from '../services/site-blocks.js';
 import { miniMarkdown } from '../services/site-blocks.js';
+import { customerLocale, formatCents } from '../services/customer-locale.js';
 
 /**
  * Product / checkout block for pages: shows a product of the sub-account (name, text, price including VAT, billing interval, a note on
@@ -22,7 +23,7 @@ export const siteProductModule: Module = {
   name: 'site-product',
   register(app: App) {
     const { db } = app;
-    const money = (cents: number, cur: string) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: String(cur || 'EUR').toUpperCase() }).format(cents / 100);
+    const money = (cents: number, cur: string, locationId = '') => formatCents(cents, cur, customerLocale(app.location(locationId)?.settings));
 
     /** Product, price and link of a product that can be bought from this page (own sub-account, active, link on). */
     function offer(env: BlockEnv, productId: string) {
@@ -76,7 +77,7 @@ export const siteProductModule: Module = {
         const bumpGross = ex.bump ? Number(app.services.stripeBuy.grossOf({ ...ex.bump, location_id: env.locationId }).gross) : 0;
         const text = String(b.text || p.description || '');
         const label = app.services.buyButtonLabel?.(p, loc) as string | undefined;
-        const body = `<div class="pcard${b.highlight ? ' hl' : ''}">${b.badge ? `<span class="pbadge">${escapeHtml(String(b.badge))}</span>` : ''}${b.heading === '' ? '' : `<h3>${escapeHtml(String(b.heading || p.name))}</h3>`}${text ? `<div class="pdesc">${miniMarkdown(text)}</div>` : ''}<p class="pprice">${escapeHtml(money(gross, p.currency))}<span>${per}</span></p><p class="ptax">${small ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : 'Preis ohne Umsatzsteuer'}</p>${ex.bump ? `<p class="pbump">${escapeHtml(ex.bumpTitle || `Optional dazu: ${ex.bump.name} für ${money(bumpGross, ex.bump.currency)}`)}</p>` : ''}<a class="btn" href="${escapeHtml(`${app.baseUrl()}/buy/${key}${fp}`)}">${escapeHtml(String(b.button_text || 'Zur Bestellung'))}</a><p class="plaw">${label ? `Auf der nächsten Seite bestellst du verbindlich mit „${escapeHtml(label)}“. ` : ''}${ex.coupons ? 'Einen Rabattcode gibst du dort ein. ' : ''}${links.length ? `${links.join(' · ')}` : ''}</p></div>`;
+        const body = `<div class="pcard${b.highlight ? ' hl' : ''}">${b.badge ? `<span class="pbadge">${escapeHtml(String(b.badge))}</span>` : ''}${b.heading === '' ? '' : `<h3>${escapeHtml(String(b.heading || p.name))}</h3>`}${text ? `<div class="pdesc">${miniMarkdown(text)}</div>` : ''}<p class="pprice">${escapeHtml(money(gross, p.currency, env.locationId))}<span>${per}</span></p><p class="ptax">${small ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : 'Preis ohne Umsatzsteuer'}</p>${ex.bump ? `<p class="pbump">${escapeHtml(ex.bumpTitle || `Optional dazu: ${ex.bump.name} für ${money(bumpGross, ex.bump.currency, env.locationId)}`)}</p>` : ''}<a class="btn" href="${escapeHtml(`${app.baseUrl()}/buy/${key}${fp}`)}">${escapeHtml(String(b.button_text || 'Zur Bestellung'))}</a><p class="plaw">${label ? `Auf der nächsten Seite bestellst du verbindlich mit „${escapeHtml(label)}“. ` : ''}${ex.coupons ? 'Einen Rabattcode gibst du dort ein. ' : ''}${links.length ? `${links.join(' · ')}` : ''}</p></div>`;
         return wrap(env, b, o.bare, body);
       },
     });

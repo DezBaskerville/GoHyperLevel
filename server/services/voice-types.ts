@@ -103,7 +103,7 @@ export interface PhoneReply {
 /** The agent's brain as the transports see it (app.services.voiceBrain, filled by modules/voice-ai.ts). */
 export interface VoiceBrain {
   /** An open agent session for this call, with what the transport needs to start. */
-  open(locationId: string, callSid: string): { greeting: string; maxMs: number; voice: string } | null;
+  open(locationId: string, callSid: string): { greeting: string; maxMs: number; voice: string; language?: string; filler?: string } | null;
   /** The caller said something: the next reply (never throws; failures become a voicemail reply). */
   turn(locationId: string, callSid: string, speech: string): { reply?: PhoneReply; job?: Promise<PhoneReply> };
   /** The caller said nothing for a while. */

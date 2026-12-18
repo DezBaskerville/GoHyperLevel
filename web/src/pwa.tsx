@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { tr, useT } from './i18n';
 import { api, currentLocation, setLocation } from './api';
 import { navigate } from './ui';
 
@@ -99,9 +100,10 @@ export async function deviceSubscription(): Promise<PushSubscription | null> {
 }
 
 export async function enablePush(): Promise<PushSubscription> {
-  if (!pushSupported()) throw new Error('Dieser Browser unterstützt keine Push-Benachrichtigungen');
+  const tp = tr('shell');
+  if (!pushSupported()) throw new Error(tp('Dieser Browser unterstützt keine Push-Benachrichtigungen'));
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Benachrichtigungen sind im Browser blockiert – bitte in den Website-Einstellungen erlauben' : 'Keine Erlaubnis erteilt');
+  if (permission !== 'granted') throw new Error(permission === 'denied' ? tp('Benachrichtigungen sind im Browser blockiert – bitte in den Website-Einstellungen erlauben') : tp('Keine Erlaubnis erteilt'));
   if (!(await navigator.serviceWorker.getRegistration(SCOPE))) await navigator.serviceWorker.register('/sw.js', { scope: SCOPE });
   const reg = await navigator.serviceWorker.ready;
   const key = keyBytes((await api.get<{ key: string }>('/api/push/public-key')).key);
@@ -148,18 +150,19 @@ export function InstallHint() {
     }
     setHidden(true);
   };
+  const t = useT('shell');
   if (hidden || !prompt) return null;
   return (
-    <div className="install-hint" role="dialog" aria-label="App installieren">
+    <div className="install-hint" role="dialog" aria-label={t('App installieren')}>
       <img src="/pwa/icon/icon-180.png" alt="" width={40} height={40} />
       <div className="install-text">
-        <strong>App installieren</strong>
-        <span className="muted small">Startet wie eine App und meldet neue Nachrichten aufs Gerät.</span>
+        <strong>{t('App installieren')}</strong>
+        <span className="muted small">{t('Startet wie eine App und meldet neue Nachrichten aufs Gerät.')}</span>
       </div>
       <button className="btn small" onClick={async () => ((await promptInstall()) ? setHidden(true) : close())}>
-        Installieren
+        {t('Installieren')}
       </button>
-      <button className="icon-btn" onClick={close} aria-label="Schließen">
+      <button className="icon-btn" onClick={close} aria-label={t('Schließen')}>
         ✕
       </button>
     </div>

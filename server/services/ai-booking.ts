@@ -5,6 +5,7 @@ import { addDaysYmd, formatInTz, hmInTz, ymdInTz, zonedToUtc } from '../core/tim
 import { bookAppointment, busyFor, computeSlots, type CalendarRow } from '../modules/calendars.js';
 import { getContact, type Contact } from './contacts.js';
 import { slotLines } from './voice-ai.js';
+import { customerLocale, say } from './customer-locale.js';
 
 /**
  * Booking by AI (docs/booking.md#ai-books-appointments): the phone agent's booking logic – free times per day from the calendar's
@@ -136,8 +137,13 @@ export function links(app: App, appt: { manage_token: string }) {
 /** The confirmation the contact gets in the channel they wrote in – always with the links to reschedule and to cancel. */
 export function confirmationText(app: App, appt: { start_at: string; manage_token: string }, cal: CalendarRow): string {
   const l = links(app, appt);
-  const when = formatInTz(appt.start_at, cal.timezone, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return `Termin gebucht: ${cal.name} am ${when} Uhr (${cal.timezone}).\nVerschieben: ${l.reschedule_url}\nAbsagen: ${l.cancel_url}`;
+  const locale = customerLocale(app.location(cal.location_id)?.settings);
+  const when = formatInTz(appt.start_at, cal.timezone, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }, locale);
+  return say(
+    locale,
+    `Termin gebucht: ${cal.name} am ${when} Uhr (${cal.timezone}).\nVerschieben: ${l.reschedule_url}\nAbsagen: ${l.cancel_url}`,
+    `You're booked: ${cal.name} on ${when} (${cal.timezone}).\nReschedule: ${l.reschedule_url}\nCancel: ${l.cancel_url}`,
+  );
 }
 
 export interface BookRequest {

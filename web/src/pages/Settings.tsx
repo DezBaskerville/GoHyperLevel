@@ -77,6 +77,12 @@ function Company() {
         <Field label={t('Zeitzone')}>
           <Input value={l.timezone} onChange={(v) => setL({ ...l, timezone: v })} />
         </Field>
+        <Field label={t('Sprache für Kunden')} hint={t('Öffentliche Formulare, Buchungen und Beträge. Gespeicherte Texte, die du selbst geschrieben hast, bleiben.')}>
+          <Select value={l.settings?.locale || 'de-DE'} onChange={(v) => setL({ ...l, settings: { ...l.settings, locale: v } })} options={[['de-DE', t('Deutsch (Deutschland)')], ['en-US', 'English (United States)']]} />
+        </Field>
+        <Field label={t('Währung')} hint={t('Nur die Anzeige. Rechnungen und Preise bleiben in der Währung, in der sie gespeichert sind.')}>
+          <Select value={l.settings?.currency || 'EUR'} onChange={(v) => setL({ ...l, settings: { ...l.settings, currency: v } })} options={['EUR', 'USD', 'GBP', 'CHF']} />
+        </Field>
         <Field label={t('E-Mail (bekommt Team-Benachrichtigungen)')}>
           <Input value={l.email} onChange={(v) => setL({ ...l, email: v })} />
         </Field>
@@ -97,7 +103,7 @@ function Company() {
           </Field>
         </div>
       </MoreFields>
-      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address }).then(session.reload)}>
+      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address, settings: { locale: l.settings?.locale || 'de-DE', currency: l.settings?.currency || 'EUR' } }).then(session.reload)}>
         {t('Speichern')}
       </button>
     </div>

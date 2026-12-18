@@ -6,6 +6,7 @@ import { SYSTEM, convertEstimate, mustInvoice } from '../services/invoice-flow.j
 import { denyUnless, permits, resolve, scopeClause } from '../services/record-access.js';
 import { acceptQuote, createQuote, declineQuote, duplicateQuote, expireQuotes, getQuote, invoicePaid, markViewed, quoteByToken, quoteOut, quoteStats, sendQuote, updateQuote, voidQuote, type QuoteRow } from '../services/quote-engine.js';
 import { totalsHtml, quoteHtml } from '../services/quote-page.js';
+import { customerLocale } from '../services/customer-locale.js';
 import { QUOTE_STATUSES, QUOTE_STATUS_LABEL, resolveSelection, quoteTotals } from '../services/quote-model.js';
 import { LineError } from '../services/sales-lines.js';
 import { registerTriggers, type TriggerMeta } from '../services/wfx-kit.js';
@@ -222,7 +223,7 @@ export const quotesModule: Module = {
       const q = must(ctx);
       const sel = asHttp(() => resolveSelection(q.doc, ctx.body ?? {}));
       const t = quoteTotals(q.doc, sel, q.tax_mode);
-      return { selection: sel, totals: { net_cents: t.subtotal_cents, tax_cents: t.tax_cents, total_cents: t.total_cents, discount_cents: t.discount_cents, list_cents: t.list_cents, groups: t.groups }, html: totalsHtml(q, sel) };
+      return { selection: sel, totals: { net_cents: t.subtotal_cents, tax_cents: t.tax_cents, total_cents: t.total_cents, discount_cents: t.discount_cents, list_cents: t.list_cents, groups: t.groups }, html: totalsHtml(q, sel, customerLocale(app.location(ctx.locationId)?.settings)) };
     });
 
     router.post('/api/quotes/:id/send', 'location', async (ctx) => {
@@ -281,7 +282,7 @@ export const quotesModule: Module = {
       const q = open(ctx.params.token);
       if (throttled(ctx.ip, 240)) throw new HttpError(429, 'Zu viele Anfragen');
       const sel = asHttp(() => resolveSelection(q.doc, ctx.body ?? {}));
-      return { html: totalsHtml(q, sel) };
+      return { html: totalsHtml(q, sel, customerLocale(app.location(q.location_id)?.settings)) };
     });
 
     router.post('/api/public/quotes/:token/accept', 'public', async (ctx) => {

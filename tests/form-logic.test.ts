@@ -238,8 +238,12 @@ describe('values of answers, variables, endings', () => {
 
   it('writes numbers the German way', () => {
     expect(formatValue(1234.5)).toBe('1.234,5');
-    expect(formatValue(1234.567, 'currency')).toBe('1.234,57 €');
+    expect(formatValue(1234.567, 'currency')).toBe(new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(1234.57));
     expect(formatValue(12, 'percent')).toBe('12 %');
+    expect(formatValue(25980, 'currency', { locale: 'en-US', currency: 'USD' })).toBe('$25,980');
+    expect(formatValue(25980, 'currency', { locale: 'en-US', currency: 'EUR' })).toBe('€25,980');
+    expect(formatValue(25980, 'currency', { locale: 'de-DE', currency: 'EUR' })).toContain('25.980');
+    expect(formatValue(25980, 'currency', { locale: 'de-DE', currency: 'EUR' })).not.toContain('$');
     expect(interpolate('Du hast {{score}} von {{max}} Punkten {{unbekannt}}.', { score: 7.25, max: 12 })).toBe('Du hast 7,25 von 12 Punkten .');
   });
 });

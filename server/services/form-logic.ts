@@ -513,16 +513,25 @@ export function pickEnding(endings: Ending[] | undefined, values: Record<string,
   return undefined;
 }
 
-/** Number as shown to people: German separators, at most two decimals, optionally euro or percent. */
-export function formatValue(v: number, format: 'number' | 'currency' | 'percent' = 'number'): string {
+/**
+ * Number as shown to people. Currency uses Intl with the location's locale and currency
+ * (en-US + USD is "$25,980"; en-US + EUR stays euros). German stays "1.234,57 €".
+ */
+export function formatValue(v: number, format: 'number' | 'currency' | 'percent' = 'number', opts: { locale?: string; currency?: string } = {}): string {
+  const locale = opts.locale === 'en-US' || opts.locale === 'en' || opts.locale === 'en-GB' ? 'en-US' : 'de-DE';
   const n = Math.round(v * 100) / 100;
-  const base = new Intl.NumberFormat('de-DE', { minimumFractionDigits: format === 'currency' ? 2 : 0, maximumFractionDigits: 2 }).format(n);
-  return format === 'currency' ? `${base} €` : format === 'percent' ? `${base} %` : base;
+  if (format === 'currency') {
+    const currency = /^[A-Z]{3}$/.test(opts.currency ?? '') ? opts.currency!.toUpperCase() : 'EUR';
+    const whole = locale === 'en-US' && Number.isInteger(n);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+  }
+  const base = new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+  return format === 'percent' ? `${base} %` : base;
 }
 
 /** "{{score}}" and "{{name}}" in an ending's text become the numbers; unknown names disappear. */
-export function interpolate(text: string, values: Record<string, number>): string {
-  return String(text ?? '').replace(/\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g, (_m, n) => (n in values ? formatValue(values[n]) : ''));
+export function interpolate(text: string, values: Record<string, number>, opts: { locale?: string; currency?: string } = {}): string {
+  return String(text ?? '').replace(/\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g, (_m, n) => (n in values ? formatValue(values[n], 'number', opts) : ''));
 }
 
 // --- what the browser needs to run the same rules ------------------------------------------------------------------------------------------

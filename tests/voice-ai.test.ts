@@ -137,6 +137,8 @@ describe('voice agent building blocks', () => {
     expect(speakable(long, 100).endsWith('.')).toBe(true);
     expect(spokenWhen('2026-10-06T08:30:00Z', 'Europe/Berlin')).toBe('Dienstag, 6. Oktober, um 10 Uhr 30');
     expect(spokenWhen('2026-10-06T08:00:00Z', 'Europe/Berlin')).toBe('Dienstag, 6. Oktober, um 10 Uhr');
+    expect(spokenWhen('2026-10-06T08:30:00Z', 'Europe/Berlin', 'en-US')).toBe('Tuesday, October 6, at 10:30 AM');
+    expect(spokenWhen('2026-10-06T08:00:00Z', 'America/New_York', 'en-US')).toBe('Tuesday, October 6, at 4 AM');
   });
 
   it('decides when to answer, which outcome counts and checks the settings', () => {
@@ -154,13 +156,29 @@ describe('voice agent building blocks', () => {
     const d = defaultVoiceSettings();
     expect(() => cleanVoiceSettings({ voice: 'Alice' }, d)).toThrow('Unbekannte Stimme');
     expect(() => cleanVoiceSettings({ max_turns: 100 }, d)).toThrow('2 bis 40');
-    expect(() => cleanVoiceSettings({ language: 'en-US' }, d)).toThrow('de-DE');
+    expect(() => cleanVoiceSettings({ language: 'fr-FR' }, d)).toThrow('de-DE oder en-US');
+    expect(() => cleanVoiceSettings({ language: 'en-US', voice: 'Polly.Vicki-Neural' }, d)).toThrow('Unbekannte Stimme');
     expect(() => cleanVoiceSettings({ transfer_number: '12' }, d)).toThrow('+49');
     expect(cleanVoiceSettings({ transfer_number: '0151 2223334', mode: 'no_answer' }, d)).toMatchObject({ transfer_number: '+491512223334', mode: 'no_answer' });
     const task = voiceTask({ persona: 'Wir duzen.', instructions: 'Notfälle sofort weiterverbinden.' }, 'Praxis', ['none', 'take_message', 'end_call']);
     expect(task).toContain('"take_message"');
     expect(task).not.toContain('"transfer"');
     expect(task).toContain('Wir duzen.');
+    const en = cleanVoiceSettings({ language: 'en-US' }, d);
+    expect(en.language).toBe('en-US');
+    expect(en.voice).toBe('Polly.Joanna-Neural');
+    expect(en.greeting).toContain('digital assistant');
+    expect(en.goodbye).toContain('Goodbye');
+    const kept = cleanVoiceSettings({ language: 'en-US', greeting: 'Hi from the shop.' }, d);
+    expect(kept.greeting).toBe('Hi from the shop.');
+    const twiml = gatherTwiml({ say: 'How can I help?', voice: 'Polly.Joanna-Neural', language: 'en-US', action: 'https://x/a' });
+    expect(twiml).toContain('language="en-US"');
+    expect(twiml).toContain('voice="Polly.Joanna-Neural"');
+    const enTask = voiceTask({ persona: 'Calm.', instructions: 'Book service calls.', language: 'en-US' }, 'Northwind HVAC', ['none', 'book_appointment', 'end_call']);
+    expect(enTask).toContain('Speak English (United States)');
+    expect(enTask).toContain('10:30 AM');
+    expect(enTask).toContain('book_appointment');
+    expect(enTask).not.toContain('Höchstens zwei kurze Sätze');
   });
 
   it('maps the routes to areas', () => {

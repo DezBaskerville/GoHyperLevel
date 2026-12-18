@@ -78,12 +78,22 @@ export function VoiceAiSettings() {
         <Field label={t('Wann nimmt der Agent ab?')} tour="voice-mode">
           <Select value={s.mode} onChange={(v) => set({ mode: v })} options={MODES.map(([k, l]) => [k, t(l)] as [string, string])} />
         </Field>
+        <Field label={t('Sprache des Agenten')} hint={t('Bestehende Standorte bleiben Deutsch, bis du hier Englisch wählst. Die Begrüßung wechselt nur, wenn sie noch der Standardtext ist.')}>
+          <Select
+            value={s.language || 'de-DE'}
+            onChange={(v) => {
+              const voices = (d.voices as { id: string; language?: string }[]).filter((x) => !x.language || x.language === v);
+              set({ language: v, ...(voices.some((x) => x.id === s.voice) ? {} : { voice: voices[0]?.id }) });
+            }}
+            options={[['de-DE', t('Deutsch (de-DE)')], ['en-US', 'English (en-US)']]}
+          />
+        </Field>
         <Field label={t('Stimme')} hint={
             <>
-              {t('Deutsch (de-DE), neuronale Stimmen von Amazon Polly und Google über Twilio. Eigene Stimme (ElevenLabs, OpenAI, Deepgram …) und Live-Stream:')} <Link to="settings/voice">{t('Einstellungen → Stimme')}</Link>.
+              {t('Deutsch (de-DE) oder Englisch (en-US). Neuronale Stimmen von Amazon Polly und Google über Twilio. Eigene Stimme (ElevenLabs, OpenAI, Deepgram …) und Live-Stream:')} <Link to="settings/voice">{t('Einstellungen → Stimme')}</Link>.
             </>
           }>
-          <Select value={s.voice} onChange={(v) => set({ voice: v })} options={d.voices.map((v: any) => [v.id, v.label])} />
+          <Select value={s.voice} onChange={(v) => set({ voice: v })} options={(d.voices as { id: string; label: string; language?: string }[]).filter((v) => !v.language || v.language === (s.language || 'de-DE')).map((v) => [v.id, v.label])} />
         </Field>
       </div>
       <Field tour="voice-greeting" label={t('Begrüßung')} hint={t('Platzhalter: {{location.name}}, {{contact.first_name}} (wenn die Nummer bekannt ist). Ehrlich sagen, dass hier eine KI spricht.')}>

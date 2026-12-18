@@ -51,6 +51,8 @@ export interface StartInfo {
 /** What the module hands over once the stream is authorised. */
 export interface PhoneCall {
   greeting: string;
+  /** Spoken while the agent is still thinking. Defaults to the German filler. */
+  filler?: string;
   /** Hard stop for the whole call. */
   maxMs: number;
   settings: { bargeIn: boolean; filler: boolean; endpointMs: number };
@@ -295,7 +297,7 @@ export class PhoneSession {
       reply = r.reply;
       if (!reply && r.job) {
         if (call.settings.filler) {
-          this.timers.filler = setTimeout(() => void this.say(FILLER), phoneTiming.fillerMs);
+          this.timers.filler = setTimeout(() => void this.say(call.filler || FILLER), phoneTiming.fillerMs);
           this.timers.filler.unref?.();
         }
         reply = await r.job;

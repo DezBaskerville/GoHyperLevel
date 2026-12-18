@@ -3,9 +3,9 @@ import { render } from '../core/template.js';
 import { id, now, token } from '../core/util.js';
 import { contactVars, getContact } from './contacts.js';
 import { sendToContact, type Channel } from './messaging.js';
+import { REVIEW_BODY_DE, REVIEW_BODY_EN, REVIEW_SUBJECT_DE, REVIEW_SUBJECT_EN, customerLocale, pickStock } from './customer-locale.js';
 
-export const DEFAULT_REVIEW_MESSAGE =
-  'Hallo {{contact.first_name|du}},\n\ndanke, dass du bei {{location.name}} warst! Wie zufrieden bist du? Deine Bewertung dauert nur 30 Sekunden:\n{{review.url}}\n\nVielen Dank!';
+export const DEFAULT_REVIEW_MESSAGE = REVIEW_BODY_DE;
 
 /**
  * Sends a review request link; 4–5 stars are sent on to the public review site, lower ratings stay internal. A review request is
@@ -20,11 +20,12 @@ export async function sendReviewRequest(app: App, locationId: string, contactId:
   app.db.insert('review_requests', row);
   const vars = { contact: contactVars(contact), location: loc, review: { url: `${app.baseUrl()}/r/${row.token}` } };
   const r = loc.settings.reviews ?? {};
+  const locale = customerLocale(loc.settings);
   const m = await sendToContact(app, locationId, {
     contactId,
     channel,
-    subject: render(r.subject || 'Wie war es bei {{location.name}}?', vars),
-    body: render(r.message || DEFAULT_REVIEW_MESSAGE, vars),
+    subject: render(pickStock(r.subject, REVIEW_SUBJECT_DE, REVIEW_SUBJECT_EN, locale), vars),
+    body: render(pickStock(r.message, REVIEW_BODY_DE, REVIEW_BODY_EN, locale), vars),
     source: 'Bewertungsanfrage',
     purpose: 'marketing',
     bulk: true,

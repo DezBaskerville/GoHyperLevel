@@ -4,8 +4,13 @@
 var pfShown=$.shown;
 /*@include logic-formula.js*/
 function fmt(v,f){
-  var n=Math.round(v*100)/100,s=new Intl.NumberFormat('de-DE',{minimumFractionDigits:f==='currency'?2:0,maximumFractionDigits:2}).format(n);
-  return f==='currency'?s+' €':f==='percent'?s+' %':s}
+  var loc=CFG.locale==='en-US'?'en-US':'de-DE',cur=/^[A-Z]{3}$/.test(CFG.currency||'')?CFG.currency:'EUR';
+  var n=Math.round(v*100)/100;
+  if(f==='currency'){
+    var whole=loc==='en-US'&&n===Math.trunc(n);
+    return new Intl.NumberFormat(loc,{style:'currency',currency:cur,minimumFractionDigits:whole?0:2,maximumFractionDigits:2}).format(n)}
+  var s=new Intl.NumberFormat(loc,{minimumFractionDigits:0,maximumFractionDigits:2}).format(n);
+  return f==='percent'?s+' %':s}
 $.on('refresh',function(){
   var vars=pfCompute(SPEC,$.raw());
   SPEC.f.forEach(function(e){

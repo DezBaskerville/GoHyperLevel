@@ -2,6 +2,7 @@ import type { App } from '../core/app.js';
 import { jsonForScript, noscriptNotice, publicPage } from '../core/page.js';
 import { escapeHtml } from '../core/template.js';
 import { centsToMoney } from '../core/util.js';
+import { customerLocale } from './customer-locale.js';
 import type { CalendarRow } from '../modules/calendars.js';
 import type { BookingRow, RentalRow } from './rentals-book.js';
 import { rangeText } from './rentals-model.js';
@@ -28,7 +29,7 @@ const CSS = `<style>
 export function rentalBookingPage(app: App, cal: CalendarRow, r: RentalRow, embed: boolean) {
   const loc = app.location(cal.location_id)!;
   const per = r.unit === 'night' ? 'pro Nacht' : 'pro Tag';
-  const cfg = { slug: cal.slug, unit: r.unit, quantity: r.quantity, currency: r.currency, price: r.price_cents, deposit: r.deposit_cents, min: r.min_units, max: r.max_units, redirect: cal.settings.redirect_url || '' };
+  const cfg = { slug: cal.slug, unit: r.unit, quantity: r.quantity, currency: r.currency, locale: customerLocale(app.location(cal.location_id)?.settings), price: r.price_cents, deposit: r.deposit_cents, min: r.min_units, max: r.max_units, redirect: cal.settings.redirect_url || '' };
   const body = `${CSS}<div class="wrap"><div class="card">
   <p class="muted" style="margin:0 0 4px">${escapeHtml(loc.name)}</p>
   <h1>${escapeHtml(cal.name)}</h1>
@@ -60,7 +61,7 @@ export function rentalBookingPage(app: App, cal: CalendarRow, r: RentalRow, embe
 (function(){
   var C=${jsonForScript(cfg)},$=function(i){return document.getElementById(i)},avail={},win=null,from='',to='',month='',seq=0;
   function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function money(c){return (c/100).toLocaleString('de-DE',{style:'currency',currency:C.currency||'EUR'})}
+  function money(c){return (c/100).toLocaleString(C.locale||'de-DE',{style:'currency',currency:C.currency||'EUR'})}
   function add(ymd,n){var d=new Date(ymd+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
   function api(p,o){return fetch('/api/public/rentals/'+C.slug+p,o).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Fehler');return j})})}
   function qty(){var q=$('rg-qty');return q?+q.value||1:1}

@@ -87,7 +87,7 @@ export const voicePhoneModule: Module = {
     const turnJobs = new Map<string, { promise: Promise<PhoneReply>; n: number; at: number }>();
 
     // --- choosing the transport for a call (hook of modules/voice-ai.ts) ---------------------------------------------
-    app.services.voiceTransport = (input: { loc: LocationRow; call: Record<string, any>; sessionId: string; greeting: string }): string | undefined => {
+    app.services.voiceTransport = (input: { loc: LocationRow; call: Record<string, any>; sessionId: string; greeting: string; language?: string }): string | undefined => {
       const plan = phonePlan(app, input.loc.id);
       if (plan.engine !== 'own') return undefined;
       if (plan.transport === 'twilio') {
@@ -117,7 +117,8 @@ export const voicePhoneModule: Module = {
         const vs = loadVoiceSettings(app, loc.id);
         const tc = await voiceConnection(app, loc.id, 'audio_tts', vs.phone.tts_connection_id || vs.tts.connection_id || null);
         const sc = await voiceConnection(app, loc.id, 'stt', vs.phone.stt_connection_id || vs.stt.connection_id || null);
-        const live = liveTts(app, loc.id, tc, { model: vs.phone.tts_model, voice: vs.phone.tts_voice, language: vs.tts.language, speed: vs.tts.speed, instructions: vs.tts.instructions, ws: vs.phone.tts_ws });
+        const agentLang = info.language === 'en-US' ? 'en-US' : vs.tts.language;
+        const live = liveTts(app, loc.id, tc, { model: vs.phone.tts_model, voice: vs.phone.tts_voice, language: agentLang, speed: vs.tts.speed, instructions: vs.tts.instructions, ws: vs.phone.tts_ws });
         if (!live) return null;
         const started = Date.now();
         const sid = start.callSid;
@@ -125,6 +126,7 @@ export const voicePhoneModule: Module = {
         active.set(loc.id, (active.get(loc.id) ?? 0) + 1);
         return {
           greeting: info.greeting,
+          filler: info.filler,
           maxMs: info.maxMs,
           settings: { bargeIn: vs.phone.barge_in, filler: vs.phone.filler, endpointMs: vs.phone.endpoint_ms },
           async *tts(t, signal) {
@@ -132,14 +134,14 @@ export const voicePhoneModule: Module = {
             const hit = phraseStream.get(key);
             if (hit) return yield* hit;
             // The greeting and the filler are the same every call: kept, so they start without a provider round trip.
-            const keep: Buffer[] | null = t === info.greeting || t === FILLER ? [] : null;
+            const keep: Buffer[] | null = t === info.greeting || t === (info.filler || FILLER) ? [] : null;
             for await (const chunk of live.stream(t, signal)) {
               keep?.push(chunk);
               yield chunk;
             }
             if (keep?.length && !signal.aborted) phraseStream.set(key, keep);
           },
-          openStt: (h) => openLiveStt(app, loc.id, sc, { language: vs.stt.language, model: vs.phone.stt_model || vs.stt.model, endpointMs: vs.phone.endpoint_ms, vocabulary: loc.name }, h),
+          openStt: (h) => openLiveStt(app, loc.id, sc, { language: info.language === 'en-US' ? 'en-US' : vs.stt.language, model: vs.phone.stt_model || vs.stt.model, endpointMs: vs.phone.endpoint_ms, vocabulary: loc.name }, h),
           turn: (speech) => b.turn(loc.id, sid, speech),
           silence: () => b.silence(loc.id, sid),
           degrade: (line, reason) => b.degrade(loc.id, sid, line, reason),
@@ -202,11 +204,12 @@ export const voicePhoneModule: Module = {
     });
 
     // --- recorded turns -------------------------------------------------------------------------------------------------------
-    const speakFile = async (loc: LocationRow, vs: ReturnType<typeof loadVoiceSettings>, say: string, isStatic: boolean) => {
-      const key = `${vs.phone.tts_connection_id || vs.tts.connection_id}|${vs.phone.tts_model || vs.tts.model}|${vs.phone.tts_voice || vs.tts.voice}|${say}`;
+    const speakFile = async (loc: LocationRow, vs: ReturnType<typeof loadVoiceSettings>, say: string, isStatic: boolean, language?: string) => {
+      const lang = language === 'en-US' ? 'en-US' : vs.tts.language;
+      const key = `${vs.phone.tts_connection_id || vs.tts.connection_id}|${vs.phone.tts_model || vs.tts.model}|${vs.phone.tts_voice || vs.tts.voice}|${lang}|${say}`;
       let a = isStatic ? phraseFile.get(key) : undefined;
       if (!a) {
-        const out = await synthesize(app, { locationId: loc.id, text: say, connectionId: vs.phone.tts_connection_id || null, model: vs.phone.tts_model || undefined, voice: vs.phone.tts_voice || undefined });
+        const out = await synthesize(app, { locationId: loc.id, text: say, connectionId: vs.phone.tts_connection_id || null, model: vs.phone.tts_model || undefined, voice: vs.phone.tts_voice || undefined, language: lang });
         a = { data: out.data, mime: out.mime };
         if (isStatic) phraseFile.set(key, a);
       }
@@ -215,12 +218,12 @@ export const voicePhoneModule: Module = {
     };
 
     /** Speaks a reply with the own voice (a <Play>) and says what comes next; any trouble falls back to Twilio's voice. */
-    const renderTurn = async (loc: LocationRow, sid: string, reply: PhoneReply, greeting = false): Promise<string> => {
+    const renderTurn = async (loc: LocationRow, sid: string, reply: PhoneReply, greeting = false, language?: string): Promise<string> => {
       const vs = loadVoiceSettings(app, loc.id);
       let play = '';
       if (reply.say.trim()) {
         try {
-          play = playNoun(await speakFile(loc, vs, reply.say, greeting || reply.say === FILLER));
+          play = playNoun(await speakFile(loc, vs, reply.say, greeting || reply.say === FILLER || reply.say === (language === 'en-US' ? 'One moment, please.' : FILLER), language));
         } catch (e) {
           const msg = (e as Error).message;
           console.warn(`[voice-phone] ${loc.id}: Sprachausgabe fehlgeschlagen – ${msg}`);
@@ -234,7 +237,7 @@ export const voicePhoneModule: Module = {
       return prependTo(reply.next || reply.twiml || HANGUP, play);
     };
 
-    const transcribeTurn = async (loc: LocationRow, cfg: Config, p: Record<string, string>): Promise<string> => {
+    const transcribeTurn = async (loc: LocationRow, cfg: Config, p: Record<string, string>, language?: string): Promise<string> => {
       let url: URL;
       try {
         url = new URL(p.RecordingUrl);
@@ -248,7 +251,7 @@ export const voicePhoneModule: Module = {
       const bytes = await twilioRecording(app, cfg, m[2], 'wav');
       // The caller's voice does not stay at Twilio longer than necessary.
       void twilioRequest(app, cfg, 'DELETE', `/Recordings/${m[2]}.json`).catch(() => undefined);
-      const r = await transcribe(app, { locationId: loc.id, audio: bytes, hint: 'audio/wav', connectionId: vs.phone.stt_connection_id || null, model: vs.phone.stt_model || undefined, language: vs.stt.language, vocabulary: loc.name });
+      const r = await transcribe(app, { locationId: loc.id, audio: bytes, hint: 'audio/wav', connectionId: vs.phone.stt_connection_id || null, model: vs.phone.stt_model || undefined, language: language === 'en-US' ? 'en-US' : vs.stt.language, vocabulary: loc.name });
       return r.text;
     };
 
@@ -258,13 +261,13 @@ export const voicePhoneModule: Module = {
       const b = brain();
       const info = b?.open(loc.id, sid);
       if (!b || !info) return HANGUP;
-      if (q.get('first') === '1') return renderTurn(loc, sid, { say: info.greeting, then: 'listen', twiml: '', next: '' }, true);
+      if (q.get('first') === '1') return renderTurn(loc, sid, { say: info.greeting, then: 'listen', twiml: '', next: '' }, true, info.language);
       const secs = Number(p.RecordingDuration ?? 0);
       let speech = '';
       if (p.RecordingUrl && secs >= 1) {
         const t0 = Date.now();
         try {
-          speech = await transcribeTurn(loc, cfg, p);
+          speech = await transcribeTurn(loc, cfg, p, info.language);
         } catch (e) {
           const msg = (e as Error).message;
           console.warn(`[voice-phone] ${loc.id}: Spracherkennung fehlgeschlagen – ${msg}`);
@@ -274,12 +277,12 @@ export const voicePhoneModule: Module = {
         app.services.voiceTurnLog?.(loc.id, sid, 'turns', { n: 0, stt_ms: Date.now() - t0, at: now() });
       }
       const started = speech ? b.turn(loc.id, sid, speech) : { reply: b.silence(loc.id, sid) ?? undefined };
-      if (started.reply) return renderTurn(loc, sid, started.reply);
+      if (started.reply) return renderTurn(loc, sid, started.reply, false, info.language);
       if (!started.job) return HANGUP;
       const done = await race(started.job, voiceTiming.replyMs);
-      if (done !== TIMEOUT) return renderTurn(loc, sid, done);
+      if (done !== TIMEOUT) return renderTurn(loc, sid, done, false, info.language);
       turnJobs.set(sid, { promise: started.job, n: 1, at: Date.now() });
-      return fillerTwiml('Einen Moment bitte.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=1`);
+      return fillerTwiml(info.filler || 'Einen Moment bitte.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=1`, info.language);
     });
 
     /** The agent was slow: Twilio asks again after the filler line. */
@@ -294,13 +297,13 @@ export const voicePhoneModule: Module = {
       const done = await race(job.promise, voiceTiming.waitMs);
       if (done !== TIMEOUT) {
         turnJobs.delete(sid);
-        return renderTurn(loc, sid, done);
+        return renderTurn(loc, sid, done, false, info.language);
       }
       if (n >= 2) {
         turnJobs.delete(sid);
         return b.degrade(loc.id, sid, '', 'Der Agent hat zu lange gebraucht')?.twiml ?? HANGUP;
       }
-      return fillerTwiml('Ich bin gleich so weit.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=${n + 1}`);
+      return fillerTwiml(info.language === 'en-US' ? 'I will be right with you.' : 'Ich bin gleich so weit.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=${n + 1}`, info.language);
     });
 
     /** The answers Twilio plays: short-lived, unguessable, never listed. */

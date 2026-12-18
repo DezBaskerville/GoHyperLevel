@@ -4,6 +4,7 @@ import { HttpError, bad, html, notFound, num, redirect, str, type Ctx } from '..
 import { jsonForScript, publicPage } from '../core/page.js';
 import { escapeHtml } from '../core/template.js';
 import { centsToMoney, id, now, token } from '../core/util.js';
+import { customerLocale } from '../services/customer-locale.js';
 import { addTags, logActivity } from '../services/contacts.js';
 import { MIN_AMOUNT_CENTS, StripeError, lineItemParams, stripeRequest } from '../services/stripe.js';
 
@@ -160,7 +161,7 @@ export const buyOffersModule: Module = {
         parts.push(`<p style="margin:14px 0 12px;font-size:15px">Gesamt: <strong data-total>${escapeHtml(money(base, p.currency))}</strong><span data-saved class="muted" style="font-size:13px"></span></p>`);
         const cfg = { key, base, currency: p.currency };
         parts.push(`<script>(function(){
-const C=${jsonForScript(cfg)},f=document.currentScript.closest('form'),fmt=(c)=>new Intl.NumberFormat('de-DE',{style:'currency',currency:C.currency}).format(c/100);
+const C=${jsonForScript({ ...cfg, locale: customerLocale(app.location(p.location_id)?.settings) })},f=document.currentScript.closest('form'),fmt=(c)=>new Intl.NumberFormat(C.locale||'de-DE',{style:'currency',currency:C.currency||'EUR'}).format(c/100);
 let disc=0;const bump=f.querySelector('[data-bump]'),msg=f.querySelector('[data-coupon-msg]'),code=f.querySelector('[name=coupon]');
 const draw=()=>{f.querySelector('[data-total]').textContent=fmt(C.base-disc+(bump&&bump.checked?Number(bump.dataset.bump):0));f.querySelector('[data-saved]').textContent=disc?' (du sparst '+fmt(disc)+')':'';};
 if(bump)bump.addEventListener('change',draw);
